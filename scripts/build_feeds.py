@@ -4,7 +4,7 @@ import html,json,re,sys,urllib.parse,calendar
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime,timezone
 from calendar import timegm
-from email.utils import format_datetime
+from email.utils import format_datetime,parsedate_to_datetime
 from pathlib import Path
 from xml.etree import ElementTree as ET
 import feedparser,requests
@@ -119,8 +119,25 @@ def main():
         target=directory/(slug+".xml");cards.append((name,slug))
         status="no_items"
         try:
-            f=discover(url)
-            items=extract_feed(f) if f else extract_site(url)
+            if src.get("directory"):
+                response=fetch(src["directory"])
+                soup=BeautifulSoup(response.text,"html.parser")
+                urls=[]
+                for anchor in soup.select("a[href]"):
+                    u=link(anchor.get("href"),response.url)
+                    if u and "rss.aspx" in u.lower() and re.search(r"[?&]CID=",u,re.I) and u not in urls:
+                        urls.append(u)
+                items=[]
+                def safe_feed(u):
+                    try:return extract_feed(u)
+                    except (requests.RequestException,ValueError):return []
+                with ThreadPoolExecutor(max_workers=4) as pool:
+                    for batch in pool.map(safe_feed,urls[:8]):items.extend(batch)
+                items=list({it["url"]:it for it in items}.values())
+                items.sort(key=lambda it: parsedate_to_datetime(it["date"]).timestamp() if it.get("date") else 0,reverse=True)
+            else:
+                f=discover(url)
+                items=extract_feed(f) if f else extract_site(url)
             if items:
                 with ThreadPoolExecutor(max_workers=4) as pool:
                     items=list(pool.map(enrich,items[:8]))
