@@ -94,3 +94,36 @@ The public PR workflow uses no approved private evidence. Rebuild after
 changing decisions. This review flow does not request provider credentials,
 query restricted sources, or include internal review fields in RSS or Pages.
 
+### Booking photographs and delivery
+
+For a verified adult booking, enter the official `booking_number` and the
+`photo_booking_number` attached to the image by that source. The identifiers
+must match. Enter one of `photo_url` (a direct HTTPS image) or `photo_data`
+(an authorized JPEG, PNG or WebP base64 data URL). Use `photo_source_url` when
+the official photo citation differs from the booking record URL. Confirm
+`photo_reuse_permitted` only after checking both automated access and republication
+rights. Keep embedded evidence in private local storage if it exceeds the
+GitHub Actions secret size limit.
+
+The build validates and converts supported images to metadata-free JPEGs. It
+reuses identical output for the same verified booking and withholds identical
+images claimed by different bookings. Articles, Open Graph and RSS use the
+same asset. RSS includes both `media:content` and an image `enclosure` with the
+actual byte length. The item's headline, description and article link travel
+with that image; verified charges, arrest date, agency and disposition are
+included in the description when available. Arrests without an approved image
+use the publication's branded placeholder.
+
+To correct a photo or case disposition, edit and approve the booking evidence
+again. To withdraw an image, clear its permission or reference and rebuild.
+The build updates the existing article, retires unused generated image files,
+and substitutes the placeholder when it cannot rebuild an archived image.
+Archived article updates use the reviewed bulletin date and require that the
+official PDF is still accessible. Previously distributed copies or images
+cached by downstream services may require removal there.
+
+An actual Content360 import must confirm that the headline, description,
+article URL and image arrive together. RSS tests validate the outgoing
+payload. Facebook post formatting and previously scheduled posts depend on
+Content360's settings. Coryell's public roster display does not establish
+automated provider access or image republication permission.

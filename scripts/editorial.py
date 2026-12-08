@@ -12,7 +12,7 @@ from booking_verification import verified_booking
 
 FIELDS = (
     "arrest_datetime", "charges", "arresting_agency", "city", "county",
-    "booking_number", "disposition", "photo_url",
+    "booking_number", "disposition", "photo_url", "photo_data", "photo_booking_number", "photo_source_url",
 )
 STATE = Path(os.environ.get("FEEDSOVEREIGN_EDITORIAL_DIR", ".editorial")).resolve()
 TOKEN = secrets.token_urlsafe(32)
@@ -49,6 +49,7 @@ def handle_review(record, decision, value, drafts, approved):
         approved.append(dict(
             record_type="booking_verification", reviewed=True, rejected=True,
             bulletin_url=record["bulletin_url"], report_number=record["report_number"],
+            bulletin_date=record.get("bulletin_date"),
         ))
         drafts[key] = {"decision": "rejected", "evidence": value}
         return
@@ -57,6 +58,7 @@ def handle_review(record, decision, value, drafts, approved):
         value.update(
             record_type="booking_verification", reviewed=True,
             bulletin_url=record["bulletin_url"], report_number=record["report_number"],
+            bulletin_date=record.get("bulletin_date"),
         )
         if len(names) != 1 or record["duplicate"] or not verified_booking([value], names[0]["name"]):
             raise ValueError("Approval requires one unambiguous adult arrest and an authorized record.")
@@ -83,7 +85,7 @@ def card(record, state):
     template.update(evidence)
     published = "https://cryptoqueen23.github.io/feedsovereign/incidents/" + record["article_id"] + ".html"
     status = state.get("decision", "verified" if record["verified"] else "awaiting verification")
-    photo = "permitted" if record["photo"] else "listed in review" if evidence.get("photo_url") else "unavailable"
+    photo = "permitted" if record["photo"] else "listed in review" if (evidence.get("photo_url") or evidence.get("photo_data")) else "unavailable"
     duplicates = " · Duplicate or multiple candidates" if record["duplicate"] else ""
     return f"""
     <article><h2>{html.escape(record['agency'])} · {html.escape(record['report_number'])}</h2>
@@ -132,7 +134,7 @@ class EditorialHandler(BaseHTTPRequestHandler):
             return
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            if not 0 < size <= 65536:
+            if not 0 < size <= 9_000_000:
                 raise ValueError("Invalid form size.")
             field = parse_qs(self.rfile.read(size).decode())
             if not secrets.compare_digest(field["token"][0], TOKEN):

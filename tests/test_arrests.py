@@ -1,4 +1,6 @@
+import base64
 import hashlib
+from io import BytesIO
 import json
 import sys
 import tempfile
@@ -9,6 +11,8 @@ from unittest.mock import Mock, patch
 from xml.etree import ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from PIL import Image
+
 from booking_verification import booking_index
 from build_feeds import rss
 from editorial import handle_review
@@ -24,6 +28,7 @@ EVIDENCE = dict(
     name_public=True, arrest_verified=True, source_authorized=True,
     source_url="https://example.org/bookings/one", charges=["Driving while intoxicated"],
     arrest_datetime="December 7, 2026, 8:10 a.m. CST", arresting_agency="Example Agency",
+    booking_number="BOOK-1234", photo_booking_number="BOOK-1234",
     photo_url="https://example.org/photos/one.jpg", photo_reuse_permitted=True,
 )
 
@@ -32,7 +37,7 @@ class ArrestTests(unittest.TestCase):
     def test_reviewed_exact_match_includes_photo_and_details(self):
         item, = parse_incidents(RAW, URL, DAY, booking_index([EVIDENCE]))
         self.assertIn("Jordan Example", item["title"])
-        self.assertEqual(item["image"], EVIDENCE["photo_url"])
+        self.assertEqual(item["photo_reference"][1], EVIDENCE["photo_url"])
         self.assertIn(("Reported charges", "Driving while intoxicated"), item["details"])
 
     def test_minor_mismatch_duplicate_unapproved_and_ambiguous_are_anonymous(self):
@@ -44,7 +49,7 @@ class ArrestTests(unittest.TestCase):
             with self.subTest(evidence=evidence):
                 item, = parse_incidents(RAW, URL, DAY, booking_index(evidence))
                 self.assertNotIn("Example", item["title"])
-                self.assertIsNone(item["image"])
+                self.assertIsNone(item["photo_reference"])
         item, = parse_incidents(
             RAW + " ARRESTED: SAMPLE, TAYLOR: THEFT\n", URL, DAY, booking_index([EVIDENCE])
         )
@@ -54,7 +59,7 @@ class ArrestTests(unittest.TestCase):
         evidence = [dict(EVIDENCE, photo_reuse_permitted=False)]
         item, = parse_incidents(RAW, URL, DAY, booking_index(evidence))
         self.assertIn("Jordan Example", item["title"])
-        self.assertIsNone(item["image"])
+        self.assertIsNone(item["photo_reference"])
 
     def test_review_controls_save_approval_then_rejection(self):
         candidates = []
@@ -89,7 +94,11 @@ class ArrestTests(unittest.TestCase):
                 with patch("public_safety.datetime") as clock:
                     clock.now.return_value = datetime(2026, 12, 8, tzinfo=timezone.utc)
                     clock.strptime.side_effect = datetime.strptime
-                    for records in ([], [EVIDENCE]):
+                    image = BytesIO()
+                    Image.new("RGB", (120, 120), "blue").save(image, "PNG")
+                    data = "data:image/png;base64," + base64.b64encode(image.getvalue()).decode()
+                    embedded = dict(EVIDENCE, photo_url=None, photo_data=data)
+                    for records in ([], [embedded]):
                         with patch.dict("os.environ", {"FEEDSOVEREIGN_BOOKING_EVIDENCE": json.dumps(records)}):
                             build_public_safety(feeds, rss)
                         item = ET.parse(feeds / "mugshots-gone-wild.xml").find("./channel/item")
@@ -97,7 +106,17 @@ class ArrestTests(unittest.TestCase):
                         self.assertEqual(item.findtext("guid"), item.findtext("link"))
                         self.assertEqual("Jordan Example" in item.findtext("title"), bool(records))
             article = (pages / f"{key}.html").read_text()
-            self.assertIn(EVIDENCE["photo_url"], article)
+            enclosure = item.find("enclosure")
+            self.assertEqual(enclosure.get("type"), "image/jpeg")
+            asset = feeds.parent / "booking-photos" / enclosure.get("url").rsplit("/", 1)[-1]
+            self.assertEqual(int(enclosure.get("length")), asset.stat().st_size)
+            media = item.find("{http://search.yahoo.com/mrss/}content")
+            self.assertEqual(media.get("url"), enclosure.get("url"))
+            self.assertIn(EVIDENCE["source_url"], article)
+            self.assertIn(enclosure.get("url"), article)
+            self.assertIn("Case disposition: Pending", parse_incidents(
+                RAW, URL, DAY, booking_index([dict(embedded, disposition="Pending")])
+            )[0]["summary"])
             self.assertEqual(article.count("presumed innocent"), 2)  # Article copy and metadata
             self.assertEqual(archive.read_text(), "Archived.")
 

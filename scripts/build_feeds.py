@@ -137,7 +137,14 @@ def rss(name,home,items):
         for tag,val in (("title",it["title"]),("link",it["url"]),("guid",it.get("guid",it["url"])),("description",it["summary"] or "Read the original announcement for details.")):
             ET.SubElement(item,tag).text=val
         if it.get("date"):ET.SubElement(item,"pubDate").text=it["date"]
-        if it.get("image"):ET.SubElement(item,"{http://search.yahoo.com/mrss/}content",url=it["image"],medium="image")
+        if it.get("image"):
+            media = ET.SubElement(item, "{http://search.yahoo.com/mrss/}content", url=it["image"], medium="image")
+            if it.get("image_length"):
+                length = str(it["image_length"])
+                media.attrib.update(type="image/jpeg", fileSize=length)
+                ET.SubElement(item, "enclosure", url=it["image"], type="image/jpeg", length=length)
+            if it.get("image_source"):
+                ET.SubElement(media, "{http://search.yahoo.com/mrss/}copyright", url=it["image_source"]).text = "Official booking photo source"
     ET.indent(root)
     return ET.tostring(root,encoding="unicode",xml_declaration=True)
 
