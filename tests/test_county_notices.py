@@ -10,7 +10,7 @@ import requests
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from build_feeds import rss
 from county_notices import BELL, LAMPASAS, bell_notice, lampasas_notice
-from public_safety import build_public_safety
+from county_notices import build_county_alerts
 
 BELL_HTML = """<section id="page"><article>
 <div class="post-title-wrap"><h2>Burn Ban Status&nbsp; (LIFTED)</h2></div>
@@ -56,10 +56,9 @@ class CountyNoticesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             directory = Path(temp) / "feeds"
             directory.mkdir()
-            (Path(temp) / "public_safety.json").write_text("[]", encoding="utf-8")
-            with patch("public_safety.ROOT", Path(temp)), patch.object(
-                requests, "get", side_effect=[Mock(text=""), bell, lampasas]
+            with patch.object(
+                requests, "get", side_effect=[bell, lampasas]
             ):
-                status = build_public_safety(directory, rss)
-            document = ET.parse(directory / "mugshots-gone-wild.xml")
+                status = build_county_alerts(directory, rss)
+            document = ET.parse(directory / "central-texas-public-safety-alerts.xml")
             return status, document.findall("./channel/item")

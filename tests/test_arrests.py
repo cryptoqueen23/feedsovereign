@@ -1,0 +1,108 @@
+import hashlib
+import json
+import sys
+import tempfile
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+from unittest.mock import Mock, patch
+from xml.etree import ElementTree as ET
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from booking_verification import booking_index
+from build_feeds import rss
+from editorial import handle_review
+from public_safety import VERIFY_NOTES, build_public_safety, parse_incidents
+from regional_sources import read_killeen, read_temple
+
+URL = "https://www.copperascovetx.gov/DocumentCenter/View/100"
+DAY = datetime(2026, 12, 7, tzinfo=timezone.utc)
+RAW = "0810 26-1234 ARRESTED: EXAMPLE, JORDAN: DRIVING WHILE INTOXICATED\n"
+EVIDENCE = dict(
+    record_type="booking_verification", reviewed=True, bulletin_url=URL,
+    report_number="26-1234", arrested_name="Jordan Example", age_at_booking=27,
+    name_public=True, arrest_verified=True, source_authorized=True,
+    source_url="https://example.org/bookings/one", charges=["Driving while intoxicated"],
+    arrest_datetime="December 7, 2026, 8:10 a.m. CST", arresting_agency="Example Agency",
+    photo_url="https://example.org/photos/one.jpg", photo_reuse_permitted=True,
+)
+
+
+class ArrestTests(unittest.TestCase):
+    def test_reviewed_exact_match_includes_photo_and_details(self):
+        item, = parse_incidents(RAW, URL, DAY, booking_index([EVIDENCE]))
+        self.assertIn("Jordan Example", item["title"])
+        self.assertEqual(item["image"], EVIDENCE["photo_url"])
+        self.assertIn(("Reported charges", "Driving while intoxicated"), item["details"])
+
+    def test_minor_mismatch_duplicate_unapproved_and_ambiguous_are_anonymous(self):
+        for evidence in (
+            [], [dict(EVIDENCE, age_at_booking=17)], [dict(EVIDENCE, arrested_name="Alex Example")],
+            [EVIDENCE, EVIDENCE], [dict(EVIDENCE, reviewed=False)],
+            [dict(EVIDENCE, report_number="26-9999")], [dict(EVIDENCE, source_authorized=False)],
+        ):
+            with self.subTest(evidence=evidence):
+                item, = parse_incidents(RAW, URL, DAY, booking_index(evidence))
+                self.assertNotIn("Example", item["title"])
+                self.assertIsNone(item["image"])
+        item, = parse_incidents(
+            RAW + " ARRESTED: SAMPLE, TAYLOR: THEFT\n", URL, DAY, booking_index([EVIDENCE])
+        )
+        self.assertNotIn("Example", item["title"])
+
+    def test_photo_requires_separate_permission(self):
+        evidence = [dict(EVIDENCE, photo_reuse_permitted=False)]
+        item, = parse_incidents(RAW, URL, DAY, booking_index(evidence))
+        self.assertIn("Jordan Example", item["title"])
+        self.assertIsNone(item["image"])
+
+    def test_review_controls_save_approval_then_rejection(self):
+        candidates = []
+        parse_incidents(RAW, URL, DAY, editorial=candidates)
+        record, = candidates
+        self.assertEqual(record["listed_time"], "0810")
+        self.assertEqual(record["candidates"][0]["charge_line"], "DRIVING WHILE INTOXICATED")
+        drafts, approved = {}, []
+        handle_review(record, "edit", dict(EVIDENCE), drafts, approved)
+        self.assertEqual(approved, [])
+        handle_review(record, "approve", dict(EVIDENCE), drafts, approved)
+        self.assertEqual(len(approved), 1)
+        handle_review(record, "reject", {}, drafts, approved)
+        self.assertTrue(approved[0]["rejected"])
+
+    def test_build_preserves_legacy_article_and_rss_ids(self):
+        key = hashlib.sha256((URL + "#report-26-1234").encode()).hexdigest()[:24]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "public_safety.json").write_text("[]")
+            feeds = root / "public" / "feeds"
+            feeds.mkdir(parents=True)
+            pages = feeds.parent / "incidents"
+            pages.mkdir()
+            archive = pages / "archive.html"
+            archive.write_text("Archived." + "".join(VERIFY_NOTES))
+            with patch("public_safety.ROOT", root), patch("public_safety.requests.get") as fetch, patch(
+                "public_safety.regional_news", return_value=[]
+            ), patch("public_safety.read_bulletin") as read:
+                fetch.return_value = Mock(text='<a href="' + URL + '">December 7, 2026 (PDF)</a>')
+                read.side_effect = lambda item, bookings: (parse_incidents(RAW, URL, DAY, bookings), [], True)
+                with patch("public_safety.datetime") as clock:
+                    clock.now.return_value = datetime(2026, 12, 8, tzinfo=timezone.utc)
+                    clock.strptime.side_effect = datetime.strptime
+                    for records in ([], [EVIDENCE]):
+                        with patch.dict("os.environ", {"FEEDSOVEREIGN_BOOKING_EVIDENCE": json.dumps(records)}):
+                            build_public_safety(feeds, rss)
+                        item = ET.parse(feeds / "mugshots-gone-wild.xml").find("./channel/item")
+                        self.assertTrue(item.findtext("guid").endswith(f"/{key}.html"))
+                        self.assertEqual(item.findtext("guid"), item.findtext("link"))
+                        self.assertEqual("Jordan Example" in item.findtext("title"), bool(records))
+            article = (pages / f"{key}.html").read_text()
+            self.assertIn(EVIDENCE["photo_url"], article)
+            self.assertEqual(article.count("presumed innocent"), 2)  # Article copy and metadata
+            self.assertEqual(archive.read_text(), "Archived.")
+
+    def test_native_news_parsers_keep_original_urls(self):
+        killeen = b"<rss version='2.0'><channel><item><title>Charges filed</title><link>https://killeenpdnews.com/a</link><pubDate>Mon, 07 Dec 2026 12:00:00 GMT</pubDate></item></channel></rss>"
+        temple = '<div class="news-list-item"><div class="news-info"><a href="/news_detail_T13_R395.php"><h3 class="news-title">Temple Police report arrest</h3></a><div class="news-date">Dec 7, 2026</div></div></div>'
+        self.assertEqual(next(read_killeen(killeen))[1], "https://killeenpdnews.com/a")
+        self.assertEqual(next(read_temple(temple))[1], "https://www.templetx.gov/news_detail_T13_R395.php")
