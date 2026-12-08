@@ -39,6 +39,16 @@ jobs:
                       u = urlsplit(r.url)
                       print('Request:', u.scheme+'://'+u.netloc+u.path, r.status, r.headers.get('content-type',''))
               page.on('response', response)
+              def inspect_provider(r):
+                  u = urlsplit(r.url)
+                  if u.hostname == host:
+                      print('Provider response:', r.status, u.path, r.headers.get('content-type',''), 'CORP:', r.headers.get('cross-origin-resource-policy',''), 'CORS:', r.headers.get('access-control-allow-origin',''))
+              page.on('response', inspect_provider)
+              def inspect_request(req):
+                  u = urlsplit(req.url)
+                  if u.hostname == host:
+                      print('Provider request:', req.method, req.resource_type, u.path)
+              page.on('request', inspect_request)
               page.on('pageerror', lambda e: print('Browser error type:', type(e).__name__))
               page.on('requestfailed', lambda req: print('Failed request host:', urlsplit(req.url).hostname, req.failure))
               response = page.goto('https://coryellcountysheriff.com/jail-roster/', wait_until='domcontentloaded', timeout=45000)
