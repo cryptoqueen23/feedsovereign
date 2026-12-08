@@ -135,11 +135,12 @@ automated provider access or image republication permission.
   A photograph is optional. The reviewed Travis County Wells Branch release
   supplies a real example through the existing reviewed-record workflow.
 - [Police blotters](https://cryptoqueen23.github.io/feedsovereign/feeds/central-texas-police-blotters.xml)
-  carry individual reports with newly published categories and existing incident URLs.
+  carry individual reports and preserve existing incident URLs.
 - [Public safety news](https://cryptoqueen23.github.io/feedsovereign/feeds/central-texas-public-safety-news.xml)
   carries official criminal justice announcements and retains original links.
-  The source reader includes the Austin Police newsroom, New Braunfels Police
-  media RSS, Killeen Police RSS and the Temple municipal newsroom.
+  The source reader includes the Austin Police newsroom, Killeen Police RSS
+  and the Temple municipal newsroom. The New Braunfels police RSS endpoint
+  returned an empty feed in discovery and HTTP 404 to the automated client.
 
 The existing Mugshots Gone Wild RSS remains available as the combined feed.
 Category feeds preserve its article identifiers.

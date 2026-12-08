@@ -14,9 +14,7 @@ COPPERAS = "Copperas Cove Police Department"
 KILLEEN = "Killeen Police Department"
 TEMPLE = "Temple Police Department"
 AUSTIN = "Austin Police Department"
-NEW_BRAUNFELS = "New Braunfels Police Department"
 AUSTIN_NEWS = "https://www.austintexas.gov/police/news"
-NEW_BRAUNFELS_RSS = "https://www.newbraunfels.gov/RSSFeed.aspx?ModID=1&CID=Police-Department-Media-Releases-21"
 KILLEEN_RSS = "https://killeenpdnews.com/feed/"
 TEMPLE_NEWS = "https://www.templetx.gov/newslist.php"
 SOURCES = {
@@ -35,7 +33,6 @@ SOURCES = {
     KILLEEN: (KILLEEN_RSS, "public_rss"),
     TEMPLE: (TEMPLE_NEWS, "public_html"),
     AUSTIN: (AUSTIN_NEWS, "public_html"),
-    NEW_BRAUNFELS: (NEW_BRAUNFELS_RSS, "public_rss"),
 }
 CRIME = re.compile(r"\b(arrests?|arrested|charged|shootings?|homicides?|robbery|burglary|investigate[sd]? a death)\b", re.I)
 
@@ -90,7 +87,6 @@ def regional_news(now, report):
     for agency, source, parse in (
         (KILLEEN, KILLEEN_RSS, read_killeen), (TEMPLE, TEMPLE_NEWS, read_temple),
         (AUSTIN, AUSTIN_NEWS, read_austin_news),
-        (NEW_BRAUNFELS, NEW_BRAUNFELS_RSS, read_killeen),
     ):
         count = 0
         try:

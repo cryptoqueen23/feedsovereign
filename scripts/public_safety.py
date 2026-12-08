@@ -98,7 +98,9 @@ def parse_incidents(raw, url, date, bookings=None, editorial=None):
         elif evidence:
             arrested_name = None
         photo = photo_reference(booking)
-        details = booking_details(booking, report) if arrest_reported else []
+        details = booking_details(booking, report)
+        if not any(label == "City" for label, _ in details):
+            details.append(("City", "Copperas Cove"))
         if arrested_name:
             # The bulletin category is an incident classification, not a verified booking charge.
             title = "Copperas Cove | Arrest reported: " + arrested_name
@@ -138,7 +140,7 @@ def parse_incidents(raw, url, date, bookings=None, editorial=None):
                 urlsplit(booking["source_url"]).hostname, booking["booking_number"], normalized_name(arrested_name)
             ) if photo else None,
             booking_source=booking["source_url"] if booking else None,
-            details=details or [("Police report", report), ("City", "Copperas Cove")],
+            details=details,
             bulletin_source=url,
         ))
     return result
