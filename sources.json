@@ -12,16 +12,18 @@
   {
     "name": "City of Copperas Cove",
     "slug": "copperas-cove",
-    "url": "https://www.copperascovetx.gov/"
+    "url": "https://www.copperascovetx.gov/",
+    "directory": "https://www.copperascovetx.gov/Rss.aspx"
   },
   {
     "name": "City of Gatesville",
     "slug": "gatesville",
-    "url": "https://www.gatesvilletx.com/"
+    "url": "https://www.gatesvilletx.com/news/index.php"
   },
   {
     "name": "City of Killeen",
     "slug": "killeen",
-    "url": "https://www.killeentexas.gov/"
+    "url": "https://www.killeentexas.gov/",
+    "directory": "https://www.killeentexas.gov/Rss.aspx"
   }
 ]

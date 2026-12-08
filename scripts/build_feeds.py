@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Build RSS 2.0 from trusted configured websites, never invent source details."""
-import html,json,re,sys,urllib.parse
+import html,json,re,sys,urllib.parse,calendar
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime,timezone
-from email.utils import format_datetime
+from calendar import timegm
+from email.utils import format_datetime,parsedate_to_datetime
 from pathlib import Path
 from xml.etree import ElementTree as ET
 import feedparser,requests
@@ -48,7 +49,7 @@ def extract_feed(url):
         if not url or not title: continue
         desc=e.get("summary") or e.get("description") or ""
         if not desc and e.get("content"):desc=e.content[0].get("value","")
-        result.append(dict(title=title,url=url,summary=summary(desc),date=None,image=None))
+        result.append(dict(title=title,url=url,summary=summary(desc),date=format_datetime(datetime.fromtimestamp(calendar.timegm(e.published_parsed),timezone.utc)) if e.get("published_parsed") else None,image=None))
     return list({it["url"]:it for it in result}.values())
 
 def extract_site(url):
@@ -57,8 +58,9 @@ def extract_site(url):
     result=[];seen=set()
     for a in soup.select('main a[href], article a[href], a[href*="articleID="], a[href*="/news/"]'):
         u=link(a.get("href"),r.url); title=plain(a.get_text(" ",strip=True),250)
-        if not u or u in seen or len(title)<8:continue
+        if not u or u in seen or len(title)<8 or title.lower() in ("see all news","view all news","read more","latest news"):continue
         path=urllib.parse.urlsplit(u).path.lower()
+        if title.lower() in ("see all news","view all news","read more","all news") or path.rstrip("/") in ("/news","/news/index.php"):continue
         if not (a.find_parent("article") or any(x in (path+"?"+urllib.parse.urlsplit(u).query).lower() for x in ("/news/","/article/","articleid=","/story/"))):continue
         seen.add(u)
         parent=a.find_parent("article") or a.parent
@@ -85,7 +87,7 @@ def enrich(it):
         if not it["summary"] and desc and article:it["summary"]=summary(desc)
         it["image"]=None  # Image republication requires source-specific permission.
         raw=meta("article:published_time","datePublished")
-        if raw:
+        if raw and not it.get("date"):
             try:
                 dt=datetime.fromisoformat(raw.replace("Z","+00:00"))
                 if dt.tzinfo:it["date"]=format_datetime(dt)
@@ -111,26 +113,50 @@ def main():
     sources=json.loads((ROOT/"sources.json").read_text())
     directory=ROOT/"public"/"feeds";directory.mkdir(parents=True,exist_ok=True)
     cards=[]
+    health=[]
     for src in sources:
         name,slug,url=src["name"],src["slug"],src["url"]
         target=directory/(slug+".xml");cards.append((name,slug))
+        status="no_items"
         try:
-            f=discover(url)
-            items=extract_feed(f) if f else extract_site(url)
+            if src.get("directory"):
+                response=fetch(src["directory"])
+                soup=BeautifulSoup(response.text,"html.parser")
+                urls=[]
+                for anchor in soup.select("a[href]"):
+                    u=link(anchor.get("href"),response.url)
+                    if u and "rss.aspx" in u.lower() and re.search(r"[?&]CID=",u,re.I) and u not in urls:
+                        urls.append(u)
+                items=[]
+                def safe_feed(u):
+                    try:return extract_feed(u)
+                    except (requests.RequestException,ValueError):return []
+                with ThreadPoolExecutor(max_workers=4) as pool:
+                    for batch in pool.map(safe_feed,urls[:8]):items.extend(batch)
+                items=list({it["url"]:it for it in items}.values())
+                items.sort(key=lambda it: parsedate_to_datetime(it["date"]).timestamp() if it.get("date") else 0,reverse=True)
+            else:
+                f=discover(url)
+                items=extract_feed(f) if f else extract_site(url)
             if items:
                 with ThreadPoolExecutor(max_workers=4) as pool:
                     items=list(pool.map(enrich,items[:8]))
                 target.write_text(rss(name,url,items),encoding="utf-8")
+                status="ok"
                 print("OK",name,len(items),"items")
             else:
                 print("WARNING",name,"no items verified",file=sys.stderr)
                 if not target.exists():target.write_text(rss(name,url,[]),encoding="utf-8")
         except (requests.RequestException,ValueError) as err:
+            status="error"
             print("ERROR",name,str(err),file=sys.stderr)
             if not target.exists():target.write_text(rss(name,url,[]),encoding="utf-8")
+        entries=ET.parse(target).findall("./channel/item")
+        health.append(dict(name=name,slug=slug,status=status,checked=datetime.now(timezone.utc).isoformat(),count=len(entries),latest=entries[0].findtext("title") if entries else None,latest_date=entries[0].findtext("pubDate") if entries else None,summaries=sum(bool(e.findtext("description") and e.findtext("description")!="Read the original announcement for details.") for e in entries)))
+    (ROOT/"public"/"health.json").write_text(json.dumps(health,indent=2),encoding="utf-8")
     listing="".join('<li><a href="feeds/'+html.escape(slug)+'.xml">'+html.escape(name)+"</a></li>" for name,slug in cards)
     page='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FeedSovereign</title><style>body{font:18px system-ui;max-width:700px;margin:5rem auto;padding:1rem;background:#fff9f2;color:#242424}a{color:#ba500f}li{margin:1rem 0}</style><h1>🟠 FeedSovereign</h1><p>Your sources. Your feeds. Your freedom.</p><h2>RSS Feeds</h2><ul>'+listing+'</ul><p>Prototype. Original source links included. Refreshes are best-effort; some sites may not expose content. Spanish translations are not yet supported.</p></html>'
-    (ROOT/"public"/"index.html").write_text(page,encoding="utf-8")
+    (ROOT/"public"/"index.html").write_text((ROOT/"dashboard.html").read_text(encoding="utf-8"),encoding="utf-8")
     (ROOT/"public"/".nojekyll").touch()
 
 if __name__=="__main__":main()
