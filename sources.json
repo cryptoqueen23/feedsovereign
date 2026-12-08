@@ -12,8 +12,7 @@
   {
     "name": "City of Copperas Cove",
     "slug": "copperas-cove",
-    "url": "https://www.copperascovetx.gov/",
-    "directory": "https://www.copperascovetx.gov/Rss.aspx"
+    "url": "https://www.copperascovetx.gov/RSSFeed.aspx?CID=All-newsflash.xml&ModID=1"
   },
   {
     "name": "City of Gatesville",
@@ -23,7 +22,6 @@
   {
     "name": "City of Killeen",
     "slug": "killeen",
-    "url": "https://www.killeentexas.gov/",
-    "directory": "https://www.killeentexas.gov/Rss.aspx"
+    "url": "https://www.killeentexas.gov/RSSFeed.aspx?CID=All-newsflash.xml&ModID=1"
   }
 ]
