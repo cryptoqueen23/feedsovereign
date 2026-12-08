@@ -1,0 +1,52 @@
+[
+  {
+    "name": "Gatesville ISD News",
+    "slug": "gatesville-isd",
+    "status": "ok",
+    "checked": "2026-12-08T21:33:25.954997+00:00",
+    "count": 4,
+    "latest": "Pictures with Santa",
+    "latest_date": null,
+    "summaries": 0
+  },
+  {
+    "name": "Copperas Cove ISD News",
+    "slug": "ccisd",
+    "status": "ok",
+    "checked": "2026-12-08T21:33:27.746751+00:00",
+    "count": 8,
+    "latest": "5 CCISD Campuses earn prestigious CREST Award",
+    "latest_date": "Mon, 07 Dec 2026 21:17:00 +0000",
+    "summaries": 8
+  },
+  {
+    "name": "City of Copperas Cove",
+    "slug": "copperas-cove",
+    "status": "no_items",
+    "checked": "2026-12-08T21:33:28.257082+00:00",
+    "count": 0,
+    "latest": null,
+    "latest_date": null,
+    "summaries": 0
+  },
+  {
+    "name": "City of Gatesville",
+    "slug": "gatesville",
+    "status": "ok",
+    "checked": "2026-12-08T21:33:29.022354+00:00",
+    "count": 1,
+    "latest": "Staff Login",
+    "latest_date": null,
+    "summaries": 0
+  },
+  {
+    "name": "City of Killeen",
+    "slug": "killeen",
+    "status": "no_items",
+    "checked": "2026-12-08T21:33:29.718233+00:00",
+    "count": 0,
+    "latest": null,
+    "latest_date": null,
+    "summaries": 0
+  }
+]
