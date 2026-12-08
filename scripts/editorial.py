@@ -1,0 +1,162 @@
+"""Local-only review dashboard. Start after running a build with editorial output."""
+
+import html
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import json
+import os
+from pathlib import Path
+import secrets
+from urllib.parse import parse_qs
+
+from booking_verification import verified_booking
+
+FIELDS = (
+    "arrest_datetime", "charges", "arresting_agency", "city", "county",
+    "booking_number", "disposition", "photo_url",
+)
+STATE = Path(os.environ.get("FEEDSOVEREIGN_EDITORIAL_DIR", ".editorial")).resolve()
+TOKEN = secrets.token_urlsafe(32)
+CSS = """
+body{margin:2rem auto;padding:0 1rem;max-width:72rem;font:16px system-ui;color:#192c37}
+article{border-top:1px solid #becbd0;padding:1rem 0}
+label{display:block;margin:.8rem 0 .25rem}textarea{box-sizing:border-box;width:100%;font:14px monospace}
+button{padding:.5rem 1rem;margin:.5rem .5rem 0 0}
+"""
+
+
+def read(name, default):
+    path = STATE / name
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else default
+
+
+def save(name, value):
+    STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    final = STATE / name
+    temp = final.with_suffix(".tmp")
+    with os.fdopen(os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as stream:
+        json.dump(value, stream, indent=2)
+    temp.replace(final)
+
+
+def handle_review(record, decision, value, drafts, approved):
+    key = record["article_id"]
+    approved[:] = [
+        row for row in approved
+        if (row["bulletin_url"], row["report_number"])
+        != (record["bulletin_url"], record["report_number"])
+    ]
+    if decision == "reject":
+        approved.append(dict(
+            record_type="booking_verification", reviewed=True, rejected=True,
+            bulletin_url=record["bulletin_url"], report_number=record["report_number"],
+        ))
+        drafts[key] = {"decision": "rejected", "evidence": value}
+        return
+    if decision == "approve":
+        names = record["candidates"]
+        value.update(
+            record_type="booking_verification", reviewed=True,
+            bulletin_url=record["bulletin_url"], report_number=record["report_number"],
+        )
+        if len(names) != 1 or record["duplicate"] or not verified_booking([value], names[0]["name"]):
+            raise ValueError("Approval requires one unambiguous adult arrest and an authorized record.")
+        approved.append(value)
+        drafts[key] = {"decision": "approved", "evidence": value}
+    elif decision == "edit":
+        drafts[key] = {"decision": "awaiting verification", "evidence": value}
+    else:
+        raise ValueError("Unknown review decision.")
+
+
+def card(record, state):
+    evidence = state.get("evidence", {})
+    missing = ", ".join(key.replace("_", " ") for key in FIELDS if not evidence.get(key))
+    candidates = "; ".join(
+        f'{row["name"]} ({row["charge_line"]})' for row in record["candidates"]
+    ) or "No unambiguous name in arrest field"
+    template = {
+        "source_url": "", "source_authorized": False, "name_public": False,
+        "arrest_verified": False, "arrested_name": "", "age_at_booking": None,
+        "photo_reuse_permitted": False,
+    }
+    template.update({field: [] if field == "charges" else "" for field in FIELDS})
+    template.update(evidence)
+    published = "https://cryptoqueen23.github.io/feedsovereign/incidents/" + record["article_id"] + ".html"
+    status = state.get("decision", "verified" if record["verified"] else "awaiting verification")
+    photo = "permitted" if record["photo"] else "listed in review" if evidence.get("photo_url") else "unavailable"
+    duplicates = " · Duplicate or multiple candidates" if record["duplicate"] else ""
+    return f"""
+    <article><h2>{html.escape(record['agency'])} · {html.escape(record['report_number'])}</h2>
+    <p>{html.escape(record['bulletin_date'])} · {html.escape(status)} · Photo {photo}{duplicates}</p>
+    <p>{html.escape(candidates)}</p><p>Missing evidence fields: {html.escape(missing or 'None')}</p>
+    <p><a href="{html.escape(record['bulletin_url'])}">Bulletin</a> · <a href="{published}">Article URL</a></p>
+    <form method="post">
+      <input type="hidden" name="token" value="{TOKEN}">
+      <input type="hidden" name="record" value="{record['article_id']}">
+      <label for="evidence-{record['article_id']}">Reviewed official booking evidence (JSON)</label>
+      <textarea id="evidence-{record['article_id']}" name="evidence" rows="12">{html.escape(json.dumps(template, indent=2))}</textarea>
+      <button name="decision" value="edit">Save edit</button>
+      <button name="decision" value="approve">Approve</button>
+      <button name="decision" value="reject">Reject</button>
+    </form></article>"""
+
+
+class EditorialHandler(BaseHTTPRequestHandler):
+    def render(self, message="", status=200):
+        snapshot = read("snapshot.json", {"sources": {}, "records": []})
+        reviews = read("reviews.json", {})
+        counts = "".join(
+            f"<li>{html.escape(agency)} · {row['count']} extracted · {html.escape(row['status'])}</li>"
+            for agency, row in snapshot["sources"].items()
+        )
+        records = "".join(card(record, reviews.get(record["article_id"], {})) for record in snapshot["records"])
+        body = (f'<!doctype html><html lang="en"><meta charset="utf-8"><title>Editorial review</title>'
+                f'<style>{CSS}</style><main><h1>Editorial review</h1><p role="status">{html.escape(message)}</p>'
+                f'<h2>Agency sources</h2><ul>{counts}</ul><h2>Arrest reports</h2>{records}</main></html>')
+        self.send_response(status)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'")
+        self.end_headers()
+        self.wfile.write(body.encode())
+
+    def do_GET(self):
+        if self.path != "/" or self.headers.get("Host") != "127.0.0.1:8765":
+            self.send_error(404)
+            return
+        self.render()
+
+    def do_POST(self):
+        if self.path != "/" or self.headers.get("Host") != "127.0.0.1:8765":
+            self.send_error(404)
+            return
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= 65536:
+                raise ValueError("Invalid form size.")
+            field = parse_qs(self.rfile.read(size).decode())
+            if not secrets.compare_digest(field["token"][0], TOKEN):
+                self.send_error(403)
+                return
+            snapshot = read("snapshot.json", {"records": []})
+            record = next(row for row in snapshot["records"] if row["article_id"] == field["record"][0])
+            decision = field["decision"][0]
+            value = json.loads(field["evidence"][0])
+            if not isinstance(value, dict):
+                raise ValueError("Evidence must be a JSON object.")
+            drafts, approved = read("reviews.json", {}), read("evidence.json", [])
+            handle_review(record, decision, value, drafts, approved)
+            save("evidence.json", approved)
+            save("reviews.json", drafts)
+        except (KeyError, StopIteration, ValueError) as exc:
+            self.render(str(exc), 400)
+            return
+        self.render("Review saved. Approved changes apply on the next feed build.")
+
+
+if __name__ == "__main__":
+    if STATE.is_relative_to((Path(__file__).resolve().parents[1] / "public").resolve()):
+        raise SystemExit("Editorial data must stay outside public/")
+    with HTTPServer(("127.0.0.1", 8765), EditorialHandler) as server:
+        print("Editorial review at http://127.0.0.1:8765", flush=True)
+        server.serve_forever()

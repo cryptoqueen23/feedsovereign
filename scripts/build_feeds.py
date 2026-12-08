@@ -195,6 +195,8 @@ def main():
         health.append(dict(name=name,slug=slug,status=status,checked=datetime.now(timezone.utc).isoformat(),count=len(entries),latest=entries[0].findtext("title") if entries else None,latest_date=entries[0].findtext("pubDate") if entries else None,summaries=sum(bool(e.findtext("description") and e.findtext("description")!="Read the original announcement for details.") for e in entries)))
     from public_safety import build_public_safety
     health.append(build_public_safety(directory, rss))
+    from county_notices import build_county_alerts
+    health.append(build_county_alerts(directory, rss))
     (ROOT/"public"/"health.json").write_text(json.dumps(health,indent=2),encoding="utf-8")
     listing="".join('<li><a href="feeds/'+html.escape(slug)+'.xml">'+html.escape(name)+"</a></li>" for name,slug in cards)
     page='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FeedSovereign</title><style>body{font:18px system-ui;max-width:700px;margin:5rem auto;padding:1rem;background:#fff9f2;color:#242424}a{color:#ba500f}li{margin:1rem 0}</style><h1>🟠 FeedSovereign</h1><p>Your sources. Your feeds. Your freedom.</p><h2>RSS Feeds</h2><ul>'+listing+'</ul><p>Prototype. Original source links included. Refreshes are best-effort; some sites may not expose content. Spanish translations are not yet supported.</p></html>'

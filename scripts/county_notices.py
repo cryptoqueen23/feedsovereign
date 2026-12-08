@@ -84,3 +84,17 @@ def read_county_notices():
             print(f"{county} County notice could not be verified")
             continue
         yield notice
+
+
+def build_county_alerts(directory, rss):
+    from datetime import datetime, timezone
+
+    items = list(read_county_notices())
+    name, slug = "Central Texas Public Safety Alerts", "central-texas-public-safety-alerts"
+    home = "https://cryptoqueen23.github.io/feedsovereign/"
+    (directory / (slug + ".xml")).write_text(rss(name, home, items), encoding="utf-8")
+    return dict(
+        name=name, slug=slug, status="ok" if items else "no_items",
+        checked=datetime.now(timezone.utc).isoformat(), count=len(items),
+        latest=items[0]["title"] if items else None, latest_date=None, summaries=len(items),
+    )

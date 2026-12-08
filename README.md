@@ -35,8 +35,9 @@ All rights reserved pending the owner's commercial licensing decision.
 ## Public safety sources
 
 The [public safety RSS](https://cryptoqueen23.github.io/feedsovereign/feeds/mugshots-gone-wild.xml)
-combines Copperas Cove police bulletin summaries and reviewed records with official
-county safety notices. The Bell County Fire Marshal publishes its
+contains police bulletin summaries, reviewed arrests and criminal justice releases.
+The [Central Texas Public Safety Alerts feed](https://cryptoqueen23.github.io/feedsovereign/feeds/central-texas-public-safety-alerts.xml)
+contains official county safety notices. The Bell County Fire Marshal publishes its
 [burn ban status](https://www.bellcountytx.com/departments/fire_marshal/burn_ban_status.php),
 and [Lampasas County Emergency Management](https://www.co.lampasas.tx.us/page/lampasas.Emergency)
 links to its wildfire guidance. The notices link to their original sources. Feed
@@ -52,5 +53,44 @@ the sheriff's page. Feed ingestion needs provider confirmation of a supported
 integration and its access terms. The feed builder uses the Copperas Cove
 bulletins for automated Coryell coverage. Bell County's linked inmate inquiry
 returned HTTP 503 from the build environment, and the Lampasas County Sheriff
-page did not expose a public booking feed. The two county notice sources
-provide public safety coverage while roster access remains unavailable.
+page did not expose a public booking feed. The arrest feed uses independent Copperas Cove PDF, Killeen RSS, and Temple
+city-news HTML readers. Killeen and Temple releases retain their original URLs.
+The Temple list returned no eligible criminal justice releases in the live
+14-day window. The Gatesville Police page returned HTTP 403 from the build
+environment, so no Gatesville blotter adapter is active. The Coryell, Bell and
+Lampasas Sheriff sources remain unavailable for automated booking ingestion.
+
+### Private editorial review
+
+From the repository root, build with the editorial output directory set and
+start the loopback-only dashboard:
+
+```sh
+FEEDSOVEREIGN_EDITORIAL_DIR=.editorial python scripts/build_feeds.py
+python scripts/editorial.py
+```
+
+Open `http://127.0.0.1:8765` on the same computer. The dashboard shows agency
+status, extracted candidates, missing fields, available photo references,
+ambiguous records, review decisions and article URLs. The generated
+`.editorial/` directory is excluded from Git and Pages. Do not expose the
+dashboard over a public interface.
+
+For a bulletin with a single named arrestee, verify the full name, exact
+police report and adult age at booking against an authorized official booking
+record. Enter its public HTTPS citation and the details actually disclosed
+by that record. The dashboard records this match under the original bulletin
+URL and report number. Approve only if the official source discloses the name,
+confirms the arrest and you are authorized to use it. Set photo permission
+only if the official image may be republished and directly embedded. Leave
+unknown fields empty. Reports with multiple candidate names require manual
+resolution and stay anonymous. Draft edits and rejections do not approve
+publication.
+
+For local builds the publisher reads approvals from `.editorial/evidence.json`
+when `FEEDSOVEREIGN_EDITORIAL_DIR` is set. For GitHub Pages, put the same
+approved JSON in the private Actions secret `FEEDSOVEREIGN_BOOKING_EVIDENCE`.
+The public PR workflow uses no approved private evidence. Rebuild after
+changing decisions. This review flow does not request provider credentials,
+query restricted sources, or include internal review fields in RSS or Pages.
+
