@@ -112,6 +112,7 @@ def regional_news(now, report):
                     title=f"{agency} | {label.capitalize()}", url=url,
                     summary=f"Official {agency} release. Read the source for the reported details.",
                     date=format_datetime(date), image=None, category="Public safety news",
+                    published_at=date, publication_topic=label,
                 )
             report[agency] = {"status": "ok", "count": count}
         except (requests.RequestException, ValueError) as exc:

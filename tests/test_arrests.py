@@ -88,7 +88,7 @@ class ArrestTests(unittest.TestCase):
             archive.write_text("Archived." + "".join(VERIFY_NOTES))
             with patch("public_safety.ROOT", root), patch("public_safety.requests.get") as fetch, patch(
                 "public_safety.regional_news", return_value=[]
-            ), patch("public_safety.read_bulletin") as read:
+            ), patch("public_safety.official_release_arrests", return_value=[]), patch("public_safety.read_bulletin") as read:
                 fetch.return_value = Mock(text='<a href="' + URL + '">December 7, 2026 (PDF)</a>')
                 read.side_effect = lambda item, bookings: (parse_incidents(RAW, URL, DAY, bookings), [], True)
                 with patch("public_safety.datetime") as clock:

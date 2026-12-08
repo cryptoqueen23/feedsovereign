@@ -17,6 +17,7 @@ from bs4 import BeautifulSoup
 
 from booking_photos import image_markup, photo_reference, prepare_photos, retire_photos
 from booking_verification import booking_index, normalized_name, verified_booking
+from release_arrests import official_release_arrests
 from regional_sources import COPPERAS, SOURCES, regional_news
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -285,7 +286,12 @@ def build_public_safety(directory, rss, *, category_health=None):
                     item["archive_only"] = True
                 items[item["guid"]] = item
     report[COPPERAS]["count"] = sum("#report-" in item.get("guid", "") for item in items.values())
-    for item in regional_news(now, report):
+    news = list(regional_news(now, report))
+    for item in official_release_arrests(now, news):
+        # A previously reviewed release keeps its existing article URL.
+        if item["url"] not in items:
+            items.setdefault(item["guid"], item)
+    for item in news:
         items.setdefault(item["url"], item)
     entries = sorted(items.values(), key=lambda item: parsedate_to_datetime(item["date"]), reverse=True)
     # Keep existing overview pages accessible, but exclude them from the publishing feed.
@@ -319,10 +325,12 @@ def build_public_safety(directory, rss, *, category_health=None):
         if item.get("bulletin_source"):
             source = html.escape(item["bulletin_source"], quote=True)
             booking_link = f' <a href="{source}">Police bulletin</a>.' + booking_link
-        detail_html = "".join(
-            f"<dt>{html.escape(label)}</dt><dd>{html.escape(value)}</dd>"
-            for label, value in item.get("details", [])
-        )
+        details = []
+        for label, value in item.get("details", []):
+            if label == "Arrest date and time" and re.fullmatch(r"[A-Za-z]+ [0-9]{1,2}, [0-9]{4}", value):
+                label = "Arrest date"
+            details.append(f"<dt>{html.escape(label)}</dt><dd>{html.escape(value)}</dd>")
+        detail_html = "".join(details)
         if detail_html:
             detail_html = f"<dl>{detail_html}</dl>"
         display_date = parsedate_to_datetime(item["date"]).strftime("%B %d, %Y")

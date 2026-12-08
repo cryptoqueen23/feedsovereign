@@ -153,3 +153,10 @@ includes only the case number, occurrence date and reported charges.
 It has no name, adult verification or photo data. FeedSovereign does not join
 the dataset to any source that could re-identify a subject. Occurrence dates
 appear in the item summaries because the API does not give a publication date.
+
+FeedSovereign also checks recent Austin Police arrest announcements and the
+Travis County Sheriff release index for supported statement formats. An
+automated named item requires explicit adult age, identity, actual custody
+date and reported charge in the official release. Unsupported formats remain
+eligible for ordinary police news coverage. These readers ignore embedded
+photos. Existing reviewed articles keep their original identifiers.
