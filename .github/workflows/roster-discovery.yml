@@ -21,6 +21,16 @@ jobs:
           python - <<'PY'
           from playwright.sync_api import sync_playwright
           from urllib.parse import urlsplit
+          import socket, ssl
+          host = 'coryellco.eforcesoftware.net'
+          try:
+              socket.getaddrinfo(host, 443)
+              print('Provider DNS: resolved')
+              with socket.create_connection((host,443), timeout=10) as conn:
+                  with ssl.create_default_context().wrap_socket(conn, server_hostname=host):
+                      print('Provider TLS: verified')
+          except Exception as e:
+              print('Provider connection error:', type(e).__name__, str(e))
           with sync_playwright() as p:
               browser = p.chromium.launch()
               page = browser.new_page()
@@ -30,7 +40,7 @@ jobs:
                       print('Request:', u.scheme+'://'+u.netloc+u.path, r.status, r.headers.get('content-type',''))
               page.on('response', response)
               page.on('pageerror', lambda e: print('Browser error type:', type(e).__name__))
-              page.on('requestfailed', lambda req: print('Failed request host:', urlsplit(req.url).hostname))
+              page.on('requestfailed', lambda req: print('Failed request host:', urlsplit(req.url).hostname, req.failure))
               response = page.goto('https://coryellcountysheriff.com/jail-roster/', wait_until='domcontentloaded', timeout=45000)
               print('HTTP status:', response.status if response else 'unknown')
               print('Final host:', urlsplit(page.url).hostname)
