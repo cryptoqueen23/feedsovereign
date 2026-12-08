@@ -59,6 +59,8 @@ def extract_site(url):
     for a in soup.select('main a[href], article a[href], a[href*="articleID="], a[href*="/news/"]'):
         u=link(a.get("href"),r.url); title=plain(a.get_text(" ",strip=True),250)
         if not u or u in seen or len(title)<8 or title.lower() in ("see all news","view all news","read more","latest news"):continue
+        if urllib.parse.urlsplit(u).hostname.removeprefix("www.") != urllib.parse.urlsplit(r.url).hostname.removeprefix("www."):continue
+        if re.search(r"\\b(?:staff login|sign in|log in|employee portal)\\b",title,re.I):continue
         path=urllib.parse.urlsplit(u).path.lower()
         if title.lower() in ("see all news","view all news","read more","all news") or path.rstrip("/") in ("/news","/news/index.php"):continue
         if not (a.find_parent("article") or any(x in (path+"?"+urllib.parse.urlsplit(u).query).lower() for x in ("/news/","/article/","articleid=","/story/"))):continue
@@ -125,7 +127,7 @@ def main():
                 urls=[]
                 for anchor in soup.select("a[href]"):
                     u=link(anchor.get("href"),response.url)
-                    if u and "rss.aspx" in u.lower() and re.search(r"[?&]CID=",u,re.I) and u not in urls:
+                    if u and urllib.parse.urlsplit(u).hostname == urllib.parse.urlsplit(response.url).hostname and re.search(r"/rss(?:feed)?\\.aspx$", urllib.parse.urlsplit(u).path, re.I) and urllib.parse.urlsplit(u).query and u not in urls:
                         urls.append(u)
                 items=[]
                 def safe_feed(u):
@@ -133,6 +135,8 @@ def main():
                     except (requests.RequestException,ValueError):return []
                 with ThreadPoolExecutor(max_workers=4) as pool:
                     for batch in pool.map(safe_feed,urls[:8]):items.extend(batch)
+                if not items:
+                    items=extract_site(url)
                 items=list({it["url"]:it for it in items}.values())
                 items.sort(key=lambda it: parsedate_to_datetime(it["date"]).timestamp() if it.get("date") else 0,reverse=True)
             else:
@@ -146,7 +150,11 @@ def main():
                 print("OK",name,len(items),"items")
             else:
                 print("WARNING",name,"no items verified",file=sys.stderr)
-                if not target.exists():target.write_text(rss(name,url,[]),encoding="utf-8")
+                if target.exists():
+                    old=ET.parse(target).findall("./channel/item")
+                    if any(re.search(r"\\b(?:staff login|sign in|log in|employee portal)\\b",e.findtext("title") or "",re.I) for e in old):
+                        target.write_text(rss(name,url,[]),encoding="utf-8")
+                else:target.write_text(rss(name,url,[]),encoding="utf-8")
         except (requests.RequestException,ValueError) as err:
             status="error"
             print("ERROR",name,str(err),file=sys.stderr)
