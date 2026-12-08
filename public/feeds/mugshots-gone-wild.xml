@@ -1,11 +1,11 @@
 <?xml version='1.0' encoding='utf-8'?>
 <rss version="2.0">
   <channel>
-    <title>Coryell Mugshots Gone Wild</title>
+    <title>Central Texas Mugshots Gone Wild</title>
     <link>https://cryptoqueen23.github.io/feedsovereign/incidents/</link>
-    <description>Source-attributed updates from Coryell Mugshots Gone Wild</description>
+    <description>Source-attributed updates from Central Texas Mugshots Gone Wild</description>
     <language>en-us</language>
-    <lastBuildDate>Tue, 08 Dec 2026 23:11:25 +0000</lastBuildDate>
+    <lastBuildDate>Tue, 08 Dec 2026 23:21:16 +0000</lastBuildDate>
     <item>
       <title>Copperas Cove | Theft report</title>
       <link>https://cryptoqueen23.github.io/feedsovereign/incidents/b6627bc3e1fa85464c046504.html</link>
@@ -96,6 +96,18 @@
       <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/84757fe3baef2a88f49add5e.html</guid>
       <description>Copperas Cove Police Department reported theft in its December 05, 2026 daily bulletin (report 26-3946). Reports and allegations do not establish guilt.</description>
       <pubDate>Sat, 05 Dec 2026 00:00:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>Bell County | Burn ban lifted</title>
+      <link>https://www.bellcountytx.com/departments/fire_marshal/burn_ban_status.php</link>
+      <guid>https://www.bellcountytx.com/departments/fire_marshal/burn_ban_status.php#lifted-October%201%2C%202026</guid>
+      <description>The Bell County Fire Marshal lists the county burn ban as lifted. The county order is dated October 1, 2026. Check the official page for the current order and any restrictions.</description>
+    </item>
+    <item>
+      <title>Lampasas County | Extreme wildfire danger guidance</title>
+      <link>https://www.co.lampasas.tx.us/upload/page/6692/docs/EmergMgt/Extreme%20Wildfire%20Danger.pdf</link>
+      <guid>https://www.co.lampasas.tx.us/upload/page/6692/docs/EmergMgt/Extreme%20Wildfire%20Danger.pdf</guid>
+      <description>Lampasas County Emergency Management links to this public service announcement on wildfire precautions.</description>
     </item>
   </channel>
 </rss>
