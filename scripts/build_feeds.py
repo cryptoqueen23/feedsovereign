@@ -3,6 +3,7 @@
 import html,json,re,sys,urllib.parse,calendar
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime,timezone
+from calendar import timegm
 from email.utils import format_datetime
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -59,6 +60,7 @@ def extract_site(url):
         u=link(a.get("href"),r.url); title=plain(a.get_text(" ",strip=True),250)
         if not u or u in seen or len(title)<8 or title.lower() in ("see all news","view all news","read more","latest news"):continue
         path=urllib.parse.urlsplit(u).path.lower()
+        if title.lower() in ("see all news","view all news","read more","all news") or path.rstrip("/") in ("/news","/news/index.php"):continue
         if not (a.find_parent("article") or any(x in (path+"?"+urllib.parse.urlsplit(u).query).lower() for x in ("/news/","/article/","articleid=","/story/"))):continue
         seen.add(u)
         parent=a.find_parent("article") or a.parent
@@ -85,7 +87,7 @@ def enrich(it):
         if not it["summary"] and desc and article:it["summary"]=summary(desc)
         it["image"]=None  # Image republication requires source-specific permission.
         raw=meta("article:published_time","datePublished")
-        if raw:
+        if raw and not it.get("date"):
             try:
                 dt=datetime.fromisoformat(raw.replace("Z","+00:00"))
                 if dt.tzinfo:it["date"]=format_datetime(dt)
