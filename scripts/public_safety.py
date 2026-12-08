@@ -5,11 +5,58 @@ from datetime import datetime, timezone, timedelta
 from email.utils import format_datetime
 from urllib.parse import urlsplit, urljoin
 import re
+from io import BytesIO
+from pypdf import PdfReader
+from concurrent.futures import ThreadPoolExecutor
 import requests
 from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parents[1]
 COUNTIES = {"Bell", "Coryell", "Lampasas"}
+
+def parse_incidents(raw, url, date):
+    # Fixed category labels only: never republish names, addresses or juvenile details.
+    rows = re.split(r"(?m)^\s*\d{4}\s+(\d{2}-\d+)\s+", raw)
+    result = []
+    categories = [
+        (r"\bDRIVING WHILE INTOXICATED\b", "Driving while intoxicated"),
+        (r"\bHARASSMENT\b", "Harassment"),
+        (r"\bTHEFT\b", "Theft"),
+        (r"\bASSAULT\b", "Assault"),
+        (r"\bCOLLISION\b", "Traffic collision"),
+        (r"\bCRIMINAL MISCHIEF\b", "Criminal mischief"),
+        (r"\bFRAUDULENT USE\b", "Reported identity-related fraud"),
+        (r"\bVIOLATE PROTECTIVE ORDER\b", "Reported protective order violation"),
+        (r"\bRECKLESS DAMAGE\b", "Property damage"),
+    ]
+    for i in range(1, len(rows)-1, 2):
+        report, body = rows[i], rows[i+1].upper()
+        if re.search(r"JUVENILE|RUNAWAY|MINOR|CHILD|SEXUAL", body):
+            continue
+        category = next((label for pattern, label in categories if re.search(pattern, body)), None)
+        if not category:
+            continue
+        # No arrest attribution: a report can contain several distinct allegations.
+        title = "Copperas Cove | " + category + " report"
+        guid = url + "#report-" + report
+        result.append(dict(title=title, url=url, guid=guid, summary="Police bulletin dated " + date.strftime("%B %d, %Y") + " lists this incident category. See the official bulletin for context. Reports and allegations do not establish guilt.", date=format_datetime(date), image=None))
+    return result
+
+def read_bulletin(item):
+    try:
+        response = requests.get(item["url"], timeout=10)
+        response.raise_for_status()
+        if len(response.content) > 4_000_000 or not response.content.startswith(b"%PDF"):
+            return []
+        reader = PdfReader(BytesIO(response.content))
+        if len(reader.pages) > 10:
+            return []
+        raw = "\n".join(page.extract_text() or "" for page in reader.pages)
+        from email.utils import parsedate_to_datetime
+        return parse_incidents(raw, item["url"], parsedate_to_datetime(item["date"]))
+    except Exception as exc:
+        print("Bulletin parsing failed:", type(exc).__name__)
+        return []
 
 def build_public_safety(directory, rss):
     records = json.loads((ROOT / "public_safety.json").read_text())
@@ -52,6 +99,12 @@ def build_public_safety(directory, rss):
             items[url] = dict(title="Copperas Cove | Police daily bulletin: " + match.group(1), url=url, summary="Official daily police activity bulletin. Information is preliminary and may change. Arrests are not convictions.", date=format_datetime(date), image=None)
     except requests.RequestException as exc:
         print("Public safety bulletin unavailable:", exc)
+    documents = [item for item in items.values() if "Police daily bulletin:" in item["title"]]
+    documents.sort(key=lambda item: __import__("email.utils", fromlist=["parsedate_to_datetime"]).parsedate_to_datetime(item["date"]), reverse=True)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for batch in pool.map(read_bulletin, documents[:3]):
+            for item in batch:
+                items[item["guid"]] = item
     entries = sorted(items.values(), key=lambda x: __import__("email.utils", fromlist=["parsedate_to_datetime"]).parsedate_to_datetime(x["date"]), reverse=True)
     name = "Coryell Mugshots Gone Wild"
     slug = "mugshots-gone-wild"
