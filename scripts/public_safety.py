@@ -5,6 +5,8 @@ from datetime import datetime, timezone, timedelta
 from email.utils import format_datetime
 from urllib.parse import urlsplit, urljoin
 import re
+import html
+import hashlib
 from io import BytesIO
 from pypdf import PdfReader
 from concurrent.futures import ThreadPoolExecutor
@@ -39,7 +41,7 @@ def parse_incidents(raw, url, date):
         # No arrest attribution: a report can contain several distinct allegations.
         title = "Copperas Cove | " + category + " report"
         guid = url + "#report-" + report
-        result.append(dict(title=title, url=url, guid=guid, summary="Police bulletin dated " + date.strftime("%B %d, %Y") + " lists this incident category. See the official bulletin for context. Reports and allegations do not establish guilt.", date=format_datetime(date), image=None))
+        result.append(dict(title=title, url=url, guid=guid, summary="Copperas Cove Police Department reported " + category.lower() + " in its " + date.strftime("%B %d, %Y") + " daily bulletin (report " + report + "). Reports and allegations do not establish guilt.", date=format_datetime(date), image=None))
     return result
 
 def read_bulletin(item):
@@ -106,6 +108,24 @@ def build_public_safety(directory, rss):
             for item in batch:
                 items[item["guid"]] = item
     entries = sorted(items.values(), key=lambda x: __import__("email.utils", fromlist=["parsedate_to_datetime"]).parsedate_to_datetime(x["date"]), reverse=True)
+    # Keep PDF-derived links on our own site, including bulletin overview entries.
+    pages = directory.parent / "incidents"
+    pages.mkdir(parents=True, exist_ok=True)
+    base = "https://cryptoqueen23.github.io/feedsovereign/incidents/"
+    for item in entries:
+        if "Police daily bulletin:" not in item["title"] and "#report-" not in item.get("guid", ""):
+            continue
+        key = hashlib.sha256(item.get("guid", item["url"]).encode()).hexdigest()[:24]
+        filename = key + ".html"
+        title = html.escape(item["title"])
+        description = html.escape(item["summary"])
+        if "Police daily bulletin:" in item["title"]:
+            item["summary"] = "Daily police activity overview. Individual incident summaries are available in this feed. Reports and allegations do not establish guilt."
+            description = html.escape(item["summary"])
+        page = f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{title}</title><meta property="og:title" content="{title}"><meta property="og:description" content="{description}"><main><h1>{title}</h1><p>{description}</p><p>Source: Copperas Cove Police Department.</p><p><a href="../">FeedSovereign</a></p></main></html>'
+        (pages / filename).write_text(page, encoding="utf-8")
+        item["url"] = base + filename
+        item["guid"] = item["url"]
     name = "Coryell Mugshots Gone Wild"
     slug = "mugshots-gone-wild"
     (directory / (slug + ".xml")).write_text(rss(name, "https://cryptoqueen23.github.io/feedsovereign/", entries), encoding="utf-8")
