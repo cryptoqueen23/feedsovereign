@@ -1,11 +1,11 @@
 <?xml version='1.0' encoding='utf-8'?>
-<rss version="2.0">
+<rss xmlns:media="http://search.yahoo.com/mrss/" version="2.0">
   <channel>
     <title>Central Texas Mugshots Gone Wild</title>
     <link>https://cryptoqueen23.github.io/feedsovereign/incidents/</link>
     <description>Source-attributed updates from Central Texas Mugshots Gone Wild</description>
     <language>en-us</language>
-    <lastBuildDate>Tue, 08 Dec 2026 23:33:15 +0000</lastBuildDate>
+    <lastBuildDate>Tue, 08 Dec 2026 23:36:55 +0000</lastBuildDate>
     <item>
       <title>Copperas Cove | Theft report</title>
       <link>https://cryptoqueen23.github.io/feedsovereign/incidents/b6627bc3e1fa85464c046504.html</link>
@@ -19,6 +19,8 @@
       <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/fea4c834d359973676b90bf0.html</guid>
       <description>Copperas Cove Police Department reported harassment in its December 07, 2026 daily bulletin (report 26-3686). A person charged with a crime is presumed innocent unless proven guilty.</description>
       <pubDate>Mon, 07 Dec 2026 00:00:00 +0000</pubDate>
+      <media:content url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-photo-unavailable.jpg" medium="image" type="image/jpeg" fileSize="49731" />
+      <enclosure url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-photo-unavailable.jpg" type="image/jpeg" length="49731" />
     </item>
     <item>
       <title>Copperas Cove | Reported protective order violation</title>
@@ -61,6 +63,8 @@
       <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/6e14c53d2d45eb04409798d8.html</guid>
       <description>Copperas Cove Police Department reported driving while intoxicated in its December 07, 2026 daily bulletin (report 26-3963). A person charged with a crime is presumed innocent unless proven guilty.</description>
       <pubDate>Mon, 07 Dec 2026 00:00:00 +0000</pubDate>
+      <media:content url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-photo-unavailable.jpg" medium="image" type="image/jpeg" fileSize="49731" />
+      <enclosure url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-photo-unavailable.jpg" type="image/jpeg" length="49731" />
     </item>
     <item>
       <title>Copperas Cove | Traffic collision report</title>
@@ -82,6 +86,8 @@
       <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/3c5362302479d79fa1abea0c.html</guid>
       <description>Copperas Cove Police Department reported assault in its December 06, 2026 daily bulletin (report 26-3950). A person charged with a crime is presumed innocent unless proven guilty.</description>
       <pubDate>Sun, 06 Dec 2026 00:00:00 +0000</pubDate>
+      <media:content url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-photo-unavailable.jpg" medium="image" type="image/jpeg" fileSize="49731" />
+      <enclosure url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-photo-unavailable.jpg" type="image/jpeg" length="49731" />
     </item>
     <item>
       <title>Copperas Cove | Arrest reported: police activity</title>
@@ -89,6 +95,8 @@
       <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/69cccc1112f3b7fdc9a102f9.html</guid>
       <description>Copperas Cove Police Department reported police activity in its December 05, 2026 daily bulletin (report 26-3940). A person charged with a crime is presumed innocent unless proven guilty.</description>
       <pubDate>Sat, 05 Dec 2026 00:00:00 +0000</pubDate>
+      <media:content url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-photo-unavailable.jpg" medium="image" type="image/jpeg" fileSize="49731" />
+      <enclosure url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-photo-unavailable.jpg" type="image/jpeg" length="49731" />
     </item>
     <item>
       <title>Copperas Cove | Reported identity-related fraud</title>
