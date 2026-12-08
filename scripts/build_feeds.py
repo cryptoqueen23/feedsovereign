@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Build RSS 2.0 from trusted configured websites, never invent source details."""
+import html,json,re,sys,urllib.parse
+from datetime import datetime,timezone
+from email.utils import format_datetime
+from pathlib import Path
+from xml.etree import ElementTree as ET
+import feedparser,requests
+from bs4 import BeautifulSoup
+
+ROOT=Path(__file__).resolve().parents[1]
+HEADERS={"User-Agent":"FeedSovereign/0.1 (+https://github.com/cryptoqueen23/feedsovereign)"}
+ET.register_namespace("media","http://search.yahoo.com/mrss/")
+
+def plain(s,n=3000):
+    return re.sub(r"\s+"," ",BeautifulSoup(str(s or ""),"html.parser").get_text(" ",strip=True)).strip()[:n]
+
+def summary(s):
+    words=plain(s).split()
+    return " ".join(words[:45])+("…" if len(words)>45 else "")
+
+def link(s,base):
+    url=urllib.parse.urljoin(base,s or "")
+    p=urllib.parse.urlsplit(url)
+    return url if p.scheme in ("http","https") and p.hostname else None
+
+def fetch(url):
+    r=requests.get(url,headers=HEADERS,timeout=15)
+    r.raise_for_status()
+    if len(r.content)>3_000_000: raise ValueError("Source too large")
+    return r
+
+def discover(site):
+    r=fetch(site)
+    if r.text.lstrip().startswith(("<?xml","<rss","<feed")): return r.url
+    soup=BeautifulSoup(r.text,"html.parser")
+    for a in soup.select('link[rel="alternate"][type]'):
+        if "rss+xml" in a.get("type","") or "atom+xml" in a.get("type",""):
+            return link(a.get("href"),r.url)
+    return None
+
+def extract_feed(url):
+    r=fetch(url); parsed=feedparser.parse(r.content)
+    result=[]
+    for e in parsed.entries[:30]:
+        url=link(e.get("link"),r.url); title=plain(e.get("title"),250)
+        if not url or not title: continue
+        desc=e.get("summary") or e.get("description") or ""
+        if not desc and e.get("content"):desc=e.content[0].get("value","")
+        result.append(dict(title=title,url=url,summary=summary(desc),date=None,image=None))
+    return result
+
+def extract_site(url):
+    r=fetch(url);soup=BeautifulSoup(r.text,"html.parser")
+    for bad in soup(["script","style","nav","footer","noscript"]):bad.decompose()
+    result=[];seen=set()
+    for a in soup.select('main a[href], article a[href], a[href*="articleID="], a[href*="/news/"]'):
+        u=link(a.get("href"),r.url); title=plain(a.get_text(" ",strip=True),250)
+        if not u or u in seen or len(title)<18:continue
+        path=urllib.parse.urlsplit(u).path.lower()
+        if not (a.find_parent("article") or any(x in (path+"?"+urllib.parse.urlsplit(u).query).lower() for x in ("/news/","/article/","articleid=","/story/"))):continue
+        seen.add(u)
+        parent=a.find_parent("article") or a.parent
+        p=parent.find("p") if parent else None
+        result.append(dict(title=title,url=u,summary=summary(p.get_text(" ",strip=True)) if p else "",date=None,image=None))
+        if len(result)>=30:break
+    return result
+
+def rss(name,home,items):
+    root=ET.Element("rss",version="2.0")
+    channel=ET.SubElement(root,"channel")
+    for tag,val in (("title",name),("link",home),("description","Source-attributed updates from "+name),("language","en-us"),("lastBuildDate",format_datetime(datetime.now(timezone.utc)))):
+        ET.SubElement(channel,tag).text=val
+    for it in items:
+        item=ET.SubElement(channel,"item")
+        for tag,val in (("title",it["title"]),("link",it["url"]),("guid",it["url"]),("description",it["summary"] or "Read the original announcement for details.")):
+            ET.SubElement(item,tag).text=val
+    ET.indent(root)
+    return ET.tostring(root,encoding="unicode",xml_declaration=True)
+
+def main():
+    sources=json.loads((ROOT/"sources.json").read_text())
+    directory=ROOT/"public"/"feeds";directory.mkdir(parents=True,exist_ok=True)
+    cards=[]
+    for src in sources:
+        name,slug,url=src["name"],src["slug"],src["url"]
+        target=directory/(slug+".xml");cards.append((name,slug))
+        try:
+            f=discover(url)
+            items=extract_feed(f) if f else extract_site(url)
+            if items:
+                target.write_text(rss(name,url,items),encoding="utf-8")
+                print("OK",name,len(items),"items")
+            else:
+                print("WARNING",name,"no items verified",file=sys.stderr)
+                if not target.exists():target.write_text(rss(name,url,[]),encoding="utf-8")
+        except (requests.RequestException,ValueError) as err:
+            print("ERROR",name,str(err),file=sys.stderr)
+            if not target.exists():target.write_text(rss(name,url,[]),encoding="utf-8")
+    listing="".join('<li><a href="feeds/'+html.escape(slug)+'.xml">'+html.escape(name)+"</a></li>" for name,slug in cards)
+    page='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FeedSovereign</title><style>body{font:18px system-ui;max-width:700px;margin:5rem auto;padding:1rem;background:#fff9f2;color:#242424}a{color:#ba500f}li{margin:1rem 0}</style><h1>🟠 FeedSovereign</h1><p>Your sources. Your feeds. Your freedom.</p><h2>RSS Feeds</h2><ul>'+listing+'</ul><p>Prototype. Original source links included. Refreshes are best-effort; some sites may not expose content. Spanish translations are not yet supported.</p></html>'
+    (ROOT/"public"/"index.html").write_text(page,encoding="utf-8")
+    (ROOT/"public"/".nojekyll").touch()
+
+if __name__=="__main__":main()
