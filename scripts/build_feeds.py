@@ -90,8 +90,10 @@ def extract_gatesville():
                 if not re.search(pattern,label,re.I):
                     label=plain(a.parent.get_text(" ",strip=True))
                 match=re.search(pattern,label,re.I)
-                if not match:continue
-                title=match.group(0)
+                filename=urllib.parse.unquote(urllib.parse.urlsplit(href).path.rsplit('/',1)[-1])
+                fallback=re.search(r'\bCC\s+(?:Formal\s+)?(Agenda|Packet|Minutes)\s+(20\d{2})[-_ ](\d{1,2})[-_ ](\d{1,2})',filename,re.I)
+                if not match and not fallback:continue
+                title=match.group(0) if match else 'CC '+ ' '.join(fallback.groups())
                 items[href]=dict(title="Gatesville | "+title,url=href,summary="Official City of Gatesville document: "+title+". The document date is not necessarily its publication date.",date=None,image=None)
                 if len(items)>=12:break
         except (requests.RequestException,ValueError) as exc:
