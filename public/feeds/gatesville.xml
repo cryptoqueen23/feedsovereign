@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='utf-8'?>
+<rss version="2.0">
+  <channel>
+    <title>City of Gatesville</title>
+    <link>https://www.gatesvilletx.com/</link>
+    <description>Source-attributed updates from City of Gatesville</description>
+    <language>en-us</language>
+    <lastBuildDate>Tue, 08 Dec 2026 21:14:42 +0000</lastBuildDate>
+    <item>
+      <title>See All News</title>
+      <link>https://www.gatesvilletx.com/news/index.php</link>
+      <guid>https://www.gatesvilletx.com/news/index.php</guid>
+      <description>Read the original announcement for details.</description>
+    </item>
+  </channel>
+</rss>
