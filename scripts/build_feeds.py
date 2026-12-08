@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build RSS 2.0 from trusted configured websites, never invent source details."""
 import html,json,re,sys,urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime,timezone
 from email.utils import format_datetime
 from pathlib import Path
@@ -48,7 +49,7 @@ def extract_feed(url):
         desc=e.get("summary") or e.get("description") or ""
         if not desc and e.get("content"):desc=e.content[0].get("value","")
         result.append(dict(title=title,url=url,summary=summary(desc),date=None,image=None))
-    return result
+    return list({it["url"]:it for it in result}.values())
 
 def extract_site(url):
     r=fetch(url);soup=BeautifulSoup(r.text,"html.parser")
@@ -56,7 +57,7 @@ def extract_site(url):
     result=[];seen=set()
     for a in soup.select('main a[href], article a[href], a[href*="articleID="], a[href*="/news/"]'):
         u=link(a.get("href"),r.url); title=plain(a.get_text(" ",strip=True),250)
-        if not u or u in seen or len(title)<18:continue
+        if not u or u in seen or len(title)<8:continue
         path=urllib.parse.urlsplit(u).path.lower()
         if not (a.find_parent("article") or any(x in (path+"?"+urllib.parse.urlsplit(u).query).lower() for x in ("/news/","/article/","articleid=","/story/"))):continue
         seen.add(u)
@@ -65,6 +66,32 @@ def extract_site(url):
         result.append(dict(title=title,url=u,summary=summary(p.get_text(" ",strip=True)) if p else "",date=None,image=None))
         if len(result)>=30:break
     return result
+
+def enrich(it):
+    try:
+        r=fetch(it["url"])
+        soup=BeautifulSoup(r.text,"html.parser")
+        def meta(*keys):
+            for k in keys:
+                tag=soup.find("meta",attrs={"property":k}) or soup.find("meta",attrs={"name":k})
+                if tag and tag.get("content"):return tag["content"]
+            return ""
+        desc=meta("og:description","twitter:description","description")
+        for node in soup(["script","style","nav","footer","header","noscript"]):node.decompose()
+        article=soup.select_one("article, [itemprop=articleBody], .article-body, .post-content")
+        if article:
+            body=" ".join(p.get_text(" ",strip=True) for p in article.select("p"))
+            if len(body)>len(desc):desc=body
+        if not it["summary"] and desc and article:it["summary"]=summary(desc)
+        it["image"]=None  # Image republication requires source-specific permission.
+        raw=meta("article:published_time","datePublished")
+        if raw:
+            try:
+                dt=datetime.fromisoformat(raw.replace("Z","+00:00"))
+                if dt.tzinfo:it["date"]=format_datetime(dt)
+            except ValueError:pass
+    except (requests.RequestException,ValueError):pass
+    return it
 
 def rss(name,home,items):
     root=ET.Element("rss",version="2.0")
@@ -75,6 +102,8 @@ def rss(name,home,items):
         item=ET.SubElement(channel,"item")
         for tag,val in (("title",it["title"]),("link",it["url"]),("guid",it["url"]),("description",it["summary"] or "Read the original announcement for details.")):
             ET.SubElement(item,tag).text=val
+        if it.get("date"):ET.SubElement(item,"pubDate").text=it["date"]
+        if it.get("image"):ET.SubElement(item,"{http://search.yahoo.com/mrss/}content",url=it["image"],medium="image")
     ET.indent(root)
     return ET.tostring(root,encoding="unicode",xml_declaration=True)
 
@@ -89,6 +118,8 @@ def main():
             f=discover(url)
             items=extract_feed(f) if f else extract_site(url)
             if items:
+                with ThreadPoolExecutor(max_workers=4) as pool:
+                    items=list(pool.map(enrich,items[:8]))
                 target.write_text(rss(name,url,items),encoding="utf-8")
                 print("OK",name,len(items),"items")
             else:

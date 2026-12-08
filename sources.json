@@ -3,5 +3,25 @@
     "name": "Gatesville ISD News",
     "slug": "gatesville-isd",
     "url": "https://www.gatesvilleisd.org/"
+  },
+  {
+    "name": "Copperas Cove ISD News",
+    "slug": "ccisd",
+    "url": "https://www.ccisd.com/apps/news/rss?categoryid=25893"
+  },
+  {
+    "name": "City of Copperas Cove",
+    "slug": "copperas-cove",
+    "url": "https://www.copperascovetx.gov/"
+  },
+  {
+    "name": "City of Gatesville",
+    "slug": "gatesville",
+    "url": "https://www.gatesvilletx.com/"
+  },
+  {
+    "name": "City of Killeen",
+    "slug": "killeen",
+    "url": "https://www.killeentexas.gov/"
   }
 ]
