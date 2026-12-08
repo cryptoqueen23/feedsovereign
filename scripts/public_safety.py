@@ -38,10 +38,10 @@ def parse_incidents(raw, url, date):
         category = next((label for pattern, label in categories if re.search(pattern, body)), None)
         if not category:
             continue
-        # No arrest attribution: a report can contain several distinct allegations.
+        # Only explicitly reviewed arrest records may supply an adult name.
         title = "Copperas Cove | " + (category if category.startswith("Reported ") else category + " report")
         guid = url + "#report-" + report
-        result.append(dict(title=title, url=url, guid=guid, summary="Copperas Cove Police Department reported " + category.lower() + " in its " + date.strftime("%B %d, %Y") + " daily bulletin (report " + report + "). Reports and allegations do not establish guilt.", date=format_datetime(date), image=None))
+        result.append(dict(title=title, url=url, guid=guid, summary="Copperas Cove Police Department reported " + re.sub(r"^reported ", "", category.lower()) + " in its " + date.strftime("%B %d, %Y") + " daily bulletin (report " + report + "). Reports and allegations do not establish guilt.", date=format_datetime(date), image=None))
     return result
 
 def read_bulletin(item):
@@ -67,7 +67,8 @@ def build_public_safety(directory, rss):
     for row in records:
         if row.get("county") not in COUNTIES or row.get("reviewed") is not True:
             continue
-        if row.get("contains_personal_details") is not False:
+        named_arrest = (row.get("record_type") == "arrest" and row.get("adult_verified") is True and row.get("name_verified") is True and isinstance(row.get("arrested_name"), str) and bool(row["arrested_name"].strip()))
+        if row.get("contains_personal_details") is not False and not named_arrest:
             continue
         try:
             date = datetime.fromisoformat(row["published"].replace("Z", "+00:00"))
@@ -78,7 +79,9 @@ def build_public_safety(directory, rss):
                 continue
             title = row["county"] + " County | " + row["headline"]
             desc = row["summary"] + " Arrests and allegations are not convictions."
-            items[url] = dict(title=title, url=url, summary=desc, date=format_datetime(date), image=None)
+            if named_arrest:
+                desc = "Officially reported arrest: " + row["arrested_name"].strip() + ". " + desc
+            items[url] = dict(title=title, url=url, summary=desc, date=format_datetime(date), image=None, reviewed_arrest=named_arrest, agency=row.get("agency", "Official public safety record"))
         except (KeyError, ValueError, TypeError):
             continue
     # Publish document-level links, not individual booking records.
@@ -113,10 +116,12 @@ def build_public_safety(directory, rss):
     pages.mkdir(parents=True, exist_ok=True)
     base = "https://cryptoqueen23.github.io/feedsovereign/incidents/"
     for item in entries:
-        if "Police daily bulletin:" not in item["title"] and "#report-" not in item.get("guid", ""):
+        if "Police daily bulletin:" not in item["title"] and "#report-" not in item.get("guid", "") and not item.get("reviewed_arrest"):
             continue
         key = hashlib.sha256(item.get("guid", item["url"]).encode()).hexdigest()[:24]
         filename = key + ".html"
+        agency = html.escape(item.get("agency", "Copperas Cove Police Department"))
+        location = html.escape(item["title"].split(" | ")[0])
         title = html.escape(item["title"])
         description = html.escape(item["summary"])
         if "Police daily bulletin:" in item["title"]:
@@ -126,7 +131,7 @@ def build_public_safety(directory, rss):
         display_date = parsedate_to_datetime(item["date"]).strftime("%B %d, %Y")
         page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{title} | Coryell Mugshots Gone Wild</title><meta property="og:title" content="{title}"><meta property="og:description" content="{description}"><meta property="og:site_name" content="Coryell Mugshots Gone Wild"><style>
         *{{box-sizing:border-box}}body{{margin:0;background:#f4f5f7;color:#18212c;font:17px/1.65 system-ui,sans-serif}}header{{background:#172332;color:white;padding:24px max(20px,calc((100% - 760px)/2));border-bottom:5px solid #d79b43}}header strong{{font-size:clamp(20px,4vw,30px);line-height:1.2;display:block}}header small{{color:#e3e7ed}}main{{max-width:800px;margin:28px auto;padding:0 18px}}article{{background:white;border:1px solid #dce0e5;border-radius:12px;padding:clamp(20px,5vw,44px)}}h1{{font-size:clamp(28px,5vw,44px);line-height:1.15;margin:12px 0 20px}}.kicker{{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#82500b}}.meta{{color:#4b5563;font-size:14px}}aside{{border-top:1px solid #dce0e5;margin-top:28px;padding-top:18px;font-size:14px;color:#4b5563}}footer{{max-width:760px;margin:24px auto;padding:0 20px;font-size:13px;color:#4b5563}}@media(prefers-color-scheme:dark){{body{{background:#101720;color:#edf1f5}}article{{background:#1b2532;border-color:#394655}}.meta,aside,footer{{color:#c0cbd7}}.kicker{{color:#f2bd70}}}}
-        </style></head><body><header><strong>Coryell Mugshots Gone Wild</strong><small>Local public safety reporting</small></header><main><article><div class="kicker">Police activity</div><h1>{title}</h1><p class="meta">Bulletin date: {display_date} · Copperas Cove, Texas</p><p>{description}</p><aside><strong>Source:</strong> Copperas Cove Police Department.<p>Preliminary police reports are not findings of guilt. Details may change as investigations proceed.</p></aside></article></main><footer>Coryell Mugshots Gone Wild · Public safety news</footer></body></html>"""
+        </style></head><body><header><strong>Coryell Mugshots Gone Wild</strong><small>Local public safety reporting</small></header><main><article><div class="kicker">Police activity</div><h1>{title}</h1><p class="meta">Bulletin date: {display_date} · {location}, Texas</p><p>{description}</p><aside><strong>Source:</strong> {agency}.<p>Preliminary police reports are not findings of guilt. Details may change as investigations proceed.</p></aside></article></main><footer>Coryell Mugshots Gone Wild · Public safety news</footer></body></html>"""
 
         (pages / filename).write_text(page, encoding="utf-8")
         item["url"] = base + filename
