@@ -1,1 +1,18 @@
-[]
+[
+  {
+    "record_type": "arrest",
+    "county": "Travis",
+    "reviewed": true,
+    "adult_verified": true,
+    "name_verified": true,
+    "arrested_name": "Iker Santiago Villanueva Soto",
+    "published": "2026-11-28T00:00:00-06:00",
+    "source_url": "https://www.tcsheriff.org/about/media/press-releases/2026-press-releases/457-tcso-detectives-investigating-wells-branch-murder-2",
+    "agency": "Travis County Sheriff's Office",
+    "arresting_agency": "Travis County Sheriff's Office",
+    "arrest_datetime": "November 27, 2026",
+    "charges": ["Murder"],
+    "headline": "Arrest reported: Iker Santiago Villanueva Soto",
+    "summary": "The Travis County Sheriff's Office reported an arrest in its Wells Branch homicide investigation on November 27, 2026, and reported a murder charge."
+  }
+]

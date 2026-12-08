@@ -127,3 +127,28 @@ article URL and image arrive together. RSS tests validate the outgoing
 payload. Facebook post formatting and previously scheduled posts depend on
 Content360's settings. Coryell's public roster display does not establish
 automated provider access or image republication permission.
+
+### Regional publication categories
+
+- [Verified arrests](https://cryptoqueen23.github.io/feedsovereign/feeds/central-texas-verified-arrests.xml)
+  require an officially disclosed adult name, arrest date and reported charges.
+  A photograph is optional. The reviewed Travis County Wells Branch release
+  supplies a real example through the existing reviewed-record workflow.
+- [Police blotters](https://cryptoqueen23.github.io/feedsovereign/feeds/central-texas-police-blotters.xml)
+  carry individual reports with newly published categories and existing incident URLs.
+- [Public safety news](https://cryptoqueen23.github.io/feedsovereign/feeds/central-texas-public-safety-news.xml)
+  carries official criminal justice announcements and retains original links.
+  The source reader includes the Austin Police newsroom, New Braunfels Police
+  media RSS, Killeen Police RSS and the Temple municipal newsroom.
+
+The existing Mugshots Gone Wild RSS remains available as the combined feed.
+Category feeds preserve its article identifiers.
+
+The [Austin Police Arrest Reports feed](https://cryptoqueen23.github.io/feedsovereign/feeds/austin-police-arrest-reports.xml)
+uses the [public-domain APD Arrests dataset](https://data.austintexas.gov/Public-Safety/APD-Arrests/9tem-ywan)
+under the [City of Austin Open Data Terms of Use](https://data.austintexas.gov/stories/s/ranj-cccq).
+It polls a bounded recent window, groups report rows by case number, and
+includes only the case number, occurrence date and reported charges.
+It has no name, adult verification or photo data. FeedSovereign does not join
+the dataset to any source that could re-identify a subject. Occurrence dates
+appear in the item summaries because the API does not give a publication date.

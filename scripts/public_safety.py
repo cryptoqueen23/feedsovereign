@@ -21,7 +21,7 @@ from regional_sources import COPPERAS, SOURCES, regional_news
 
 ROOT = Path(__file__).resolve().parents[1]
 ROOT_ASSETS = ROOT / "assets"
-COUNTIES = {"Bell", "Coryell", "Lampasas"}
+COUNTIES = {"Bell", "Coryell", "Lampasas", "Travis"}
 VERIFY_NOTES = (
     " The bulletin identifies an arrestee; age verification is pending.",
     " The record includes explicit arrest wording; the person and charge relationship require verification.",
@@ -110,6 +110,8 @@ def parse_incidents(raw, url, date, bookings=None, editorial=None):
                 duplicate=len(evidence) > 1 or len(candidates) > 1,
                 article_id=hashlib.sha256(f"{url}#report-{report}".encode()).hexdigest()[:24],
             ))
+        facts = dict(details)
+        verified = bool(arrested_name and facts.get("Arrest date and time") and facts.get("Reported charges"))
         description = (
             "Copperas Cove Police Department reported "
             + re.sub(r"^reported ", "", category.lower())
@@ -131,11 +133,12 @@ def parse_incidents(raw, url, date, bookings=None, editorial=None):
             title=title, url=url, guid=url + "#report-" + report,
             summary=description, date=format_datetime(date), image=None,
             arrest_article=arrest_reported, photo_reference=photo,
+            category="Verified arrests" if verified else "Police blotters",
             photo_identity=(
                 urlsplit(booking["source_url"]).hostname, booking["booking_number"], normalized_name(arrested_name)
             ) if photo else None,
             booking_source=booking["source_url"] if booking else None,
-            details=booking_details(booking, report) if arrest_reported else [],
+            details=details or [("Police report", report), ("City", "Copperas Cove")],
             bulletin_source=url,
         ))
     return result
@@ -174,7 +177,7 @@ def read_bulletin(item, bookings):
         print("Bulletin parsing failed:", type(exc).__name__)
         return [], [], False
 
-def build_public_safety(directory, rss):
+def build_public_safety(directory, rss, *, category_health=None):
     records = json.loads((ROOT / "public_safety.json").read_text())
     private = os.environ.get("FEEDSOVEREIGN_BOOKING_EVIDENCE")
     editorial_dir = os.environ.get("FEEDSOVEREIGN_EDITORIAL_DIR")
@@ -210,7 +213,17 @@ def build_public_safety(directory, rss):
             desc = row["summary"] + " Arrests and allegations are not convictions."
             if named_arrest:
                 desc = "Officially reported arrest: " + row["arrested_name"].strip() + ". " + desc
-            items[url] = dict(title=title, url=url, summary=desc, date=format_datetime(date), image=None, reviewed_arrest=named_arrest, arrest_article=named_arrest, agency=row.get("agency", "Official public safety record"))
+            details = booking_details(row, row.get("report_number"))
+            details = [(label, value) for label, value in details if value]
+            facts = dict(details)
+            verified = named_arrest and facts.get("Arrest date and time") and facts.get("Reported charges")
+            items[url] = dict(
+                title=title, url=url, summary=desc, date=format_datetime(date), image=None,
+                reviewed_arrest=named_arrest, arrest_article=named_arrest,
+                agency=row.get("agency", "Official public safety record"),
+                official_release=url if named_arrest else None, details=details if named_arrest else [],
+                category="Verified arrests" if verified else "Police blotters",
+            )
         except (KeyError, ValueError, TypeError):
             continue
     # Publish document-level links, not individual booking records.
@@ -298,6 +311,9 @@ def build_public_safety(directory, rss):
         if "Police daily bulletin:" in item["title"]:
             item["summary"] = "Daily police activity overview. Individual incident summaries are available in this feed. Reports and allegations do not establish guilt."
             description = html.escape(item["summary"])
+        if item.get("official_release"):
+            source = html.escape(item["official_release"], quote=True)
+            booking_link = f' <a href="{source}">Official arrest release</a>.' + booking_link
         if item.get("bulletin_source"):
             source = html.escape(item["bulletin_source"], quote=True)
             booking_link = f' <a href="{source}">Police bulletin</a>.' + booking_link
@@ -308,9 +324,10 @@ def build_public_safety(directory, rss):
         if detail_html:
             detail_html = f"<dl>{detail_html}</dl>"
         display_date = parsedate_to_datetime(item["date"]).strftime("%B %d, %Y")
+        date_label = "Release date" if item.get("official_release") else "Bulletin date"
         page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{title} | Central Texas Mugshots Gone Wild</title><meta property="og:title" content="{title}"><meta property="og:description" content="{description}"><meta property="og:site_name" content="Central Texas Mugshots Gone Wild">{photo_meta}<style>
         *{{box-sizing:border-box}}body{{margin:0;background:#f4f5f7;color:#18212c;font:17px/1.65 system-ui,sans-serif}}header{{background:#172332;color:white;padding:24px max(20px,calc((100% - 760px)/2));border-bottom:5px solid #d79b43}}header strong{{font-size:clamp(20px,4vw,30px);line-height:1.2;display:block}}header small{{color:#e3e7ed}}main{{max-width:800px;margin:28px auto;padding:0 18px}}article{{background:white;border:1px solid #dce0e5;border-radius:12px;padding:clamp(20px,5vw,44px)}}h1{{font-size:clamp(28px,5vw,44px);line-height:1.15;margin:12px 0 20px}}.kicker{{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#82500b}}.meta{{color:#4b5563;font-size:14px}}aside{{border-top:1px solid #dce0e5;margin-top:28px;padding-top:18px;font-size:14px;color:#4b5563}}footer{{max-width:760px;margin:24px auto;padding:0 20px;font-size:13px;color:#4b5563}}@media(prefers-color-scheme:dark){{body{{background:#101720;color:#edf1f5}}article{{background:#1b2532;border-color:#394655}}.meta,aside,footer{{color:#c0cbd7}}.kicker{{color:#f2bd70}}}}
-        </style></head><body><header><strong>Central Texas Mugshots Gone Wild</strong><small>Local public safety reporting</small></header><main><article><div class="kicker">Police activity</div><h1>{title}</h1><p class="meta">Bulletin date: {display_date} · {location}, Texas</p><p>{description}</p>{detail_html}{photo}<aside><strong>Source:</strong> {agency}.{booking_link}</aside></article></main><footer>Central Texas Mugshots Gone Wild · Public safety news</footer></body></html>"""
+        </style></head><body><header><strong>Central Texas Mugshots Gone Wild</strong><small>Local public safety reporting</small></header><main><article><div class="kicker">Police activity</div><h1>{title}</h1><p class="meta">{date_label}: {display_date} · {location}, Texas</p><p>{description}</p>{detail_html}{photo}<aside><strong>Source:</strong> {agency}.{booking_link}</aside></article></main><footer>Central Texas Mugshots Gone Wild · Public safety news</footer></body></html>"""
 
         (pages / filename).write_text(page, encoding="utf-8")
         active_pages.add(filename)
@@ -335,7 +352,23 @@ def build_public_safety(directory, rss):
         with os.fdopen(os.open(staged, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as stream:
             json.dump({"sources": report, "records": editorial}, stream, indent=2)
         staged.replace(target)
+    category_rows = []
+    for category in ("Verified arrests", "Police blotters", "Public safety news"):
+        category_entries = [item for item in entries if item.get("category") == category]
+        slug = "central-texas-" + category.lower().replace(" ", "-")
+        category_rows.append(write_feed(directory, rss, "Central Texas " + category.title(), slug, category_entries, now))
+    if category_health is not None:
+        category_health.extend(category_rows)
     name = "Central Texas Mugshots Gone Wild"
     slug = "mugshots-gone-wild"
-    (directory / (slug + ".xml")).write_text(rss(name, "https://cryptoqueen23.github.io/feedsovereign/incidents/", entries), encoding="utf-8")
-    return dict(name=name, slug=slug, status="ok" if entries else "no_items", checked=now.isoformat(), count=len(entries), latest=entries[0]["title"] if entries else None, latest_date=entries[0].get("date") if entries else None, summaries=len(entries))
+    return write_feed(directory, rss, name, slug, entries, now)
+
+
+def write_feed(directory, rss, name, slug, entries, now):
+    home = "https://cryptoqueen23.github.io/feedsovereign/incidents/"
+    (directory / (slug + ".xml")).write_text(rss(name, home, entries), encoding="utf-8")
+    first = entries[0] if entries else {}
+    return dict(
+        name=name, slug=slug, status="ok" if entries else "no_items", checked=now.isoformat(),
+        count=len(entries), latest=first.get("title"), latest_date=first.get("date"), summaries=len(entries),
+    )

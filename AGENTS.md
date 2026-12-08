@@ -11,3 +11,11 @@ Keep article links and RSS identifiers stable through image and disposition
 corrections. Test the article, Open Graph metadata, Media RSS and enclosure
 together. Report Content360 and Facebook delivery as verified only when the
 connected service confirms receipt.
+
+# Public safety sources
+
+Use free public feeds, downloads, APIs, and official news pages that permit
+the intended use. Skip restricted portals and sources that require payment,
+records requests, or individual agency correspondence. Integrate each source
+at the level its evidence supports: verified arrests, police blotters, or
+public safety news. Photographs are optional for verified adult arrests.

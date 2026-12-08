@@ -98,10 +98,15 @@ class ArrestTests(unittest.TestCase):
                     Image.new("RGB", (120, 120), "blue").save(image, "PNG")
                     data = "data:image/png;base64," + base64.b64encode(image.getvalue()).decode()
                     embedded = dict(EVIDENCE, photo_url=None, photo_data=data)
-                    for records in ([], [embedded]):
+                    for records in ([], [dict(EVIDENCE, photo_url=None)], [embedded]):
                         with patch.dict("os.environ", {"FEEDSOVEREIGN_BOOKING_EVIDENCE": json.dumps(records)}):
                             build_public_safety(feeds, rss)
                         item = ET.parse(feeds / "mugshots-gone-wild.xml").find("./channel/item")
+                        verified = ET.parse(feeds / "central-texas-verified-arrests.xml").find("./channel/item")
+                        blotter = ET.parse(feeds / "central-texas-police-blotters.xml").find("./channel/item")
+                        self.assertEqual(verified is not None, bool(records))
+                        self.assertEqual(blotter is None, bool(records))
+                        self.assertEqual(item.findtext("category"), "Verified arrests" if records else "Police blotters")
                         self.assertTrue(item.findtext("guid").endswith(f"/{key}.html"))
                         self.assertEqual(item.findtext("guid"), item.findtext("link"))
                         self.assertEqual("Jordan Example" in item.findtext("title"), bool(records))
