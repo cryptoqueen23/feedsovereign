@@ -102,7 +102,7 @@ def rss(name,home,items):
         ET.SubElement(channel,tag).text=val
     for it in items:
         item=ET.SubElement(channel,"item")
-        for tag,val in (("title",it["title"]),("link",it["url"]),("guid",it["url"]),("description",it["summary"] or "Read the original announcement for details.")):
+        for tag,val in (("title",it["title"]),("link",it["url"]),("guid",it.get("guid",it["url"])),("description",it["summary"] or "Read the original announcement for details.")):
             ET.SubElement(item,tag).text=val
         if it.get("date"):ET.SubElement(item,"pubDate").text=it["date"]
         if it.get("image"):ET.SubElement(item,"{http://search.yahoo.com/mrss/}content",url=it["image"],medium="image")
