@@ -38,10 +38,14 @@ def parse_incidents(raw, url, date):
         category = next((label for pattern, label in categories if re.search(pattern, body)), None)
         if not category:
             continue
-        # Only explicitly reviewed arrest records may supply an adult name.
+        # Distinguish explicit arrest wording from ordinary incident reports.
+        arrest_reported = bool(re.search(r"\b(?:ARRESTED|ARREST OF|WAS TAKEN INTO CUSTODY)\b", body))
+        # Never infer a person's role from name recognition alone.
         title = "Copperas Cove | " + (category if category.startswith("Reported ") else category + " report")
+        if arrest_reported:
+            title = "Copperas Cove | Arrest reported: " + re.sub(r"^reported ", "", category.lower())
         guid = url + "#report-" + report
-        result.append(dict(title=title, url=url, guid=guid, summary="Copperas Cove Police Department reported " + re.sub(r"^reported ", "", category.lower()) + " in its " + date.strftime("%B %d, %Y") + " daily bulletin (report " + report + "). Reports and allegations do not establish guilt.", date=format_datetime(date), image=None))
+        result.append(dict(title=title, url=url, guid=guid, summary="Copperas Cove Police Department reported " + re.sub(r"^reported ", "", category.lower()) + " in its " + date.strftime("%B %d, %Y") + " daily bulletin (report " + report + "). Reports and allegations do not establish guilt.", date=format_datetime(date), image=None, arrest_reported=arrest_reported))
     return result
 
 def read_bulletin(item):
@@ -124,6 +128,8 @@ def build_public_safety(directory, rss):
         location = html.escape(item["title"].split(" | ")[0])
         title = html.escape(item["title"])
         description = html.escape(item["summary"])
+        if item.get("arrest_reported"):
+            description += " The record includes explicit arrest wording; the person and charge relationship require verification."
         if "Police daily bulletin:" in item["title"]:
             item["summary"] = "Daily police activity overview. Individual incident summaries are available in this feed. Reports and allegations do not establish guilt."
             description = html.escape(item["summary"])
