@@ -29,8 +29,24 @@ jobs:
                       u = urlsplit(r.url)
                       print('Request:', u.scheme+'://'+u.netloc+u.path, r.status, r.headers.get('content-type',''))
               page.on('response', response)
-              page.goto('https://coryellcountysheriff.com/jail-roster/', wait_until='domcontentloaded', timeout=45000)
-              page.wait_for_timeout(15000)
+              page.on('pageerror', lambda e: print('Browser error type:', type(e).__name__))
+              page.on('requestfailed', lambda req: print('Failed request host:', urlsplit(req.url).hostname))
+              response = page.goto('https://coryellcountysheriff.com/jail-roster/', wait_until='domcontentloaded', timeout=45000)
+              print('HTTP status:', response.status if response else 'unknown')
+              print('Final host:', urlsplit(page.url).hostname)
+              page.wait_for_timeout(20000)
+              total = 0
+              for frame in page.frames:
+                  u = urlsplit(frame.url)
+                  print('Frame:', u.hostname, u.path)
+                  count = frame.locator('#widget-outer').count()
+                  labels = frame.get_by_text('Arresting Agency:', exact=False).count()
+                  print('Frame widget:', count, 'Booking labels:', labels)
+                  total += labels
+              if not total:
+                  print('No booking labels found; discovery unsuccessful')
+                  browser.close()
+                  raise SystemExit(1)
               print('Roster widget count:', page.locator('#widget-outer').count())
               print('Booking field labels:', page.get_by_text('Arresting Agency:', exact=False).count())
               print('Next controls:', page.get_by_role('button',name='Next',exact=True).count())
