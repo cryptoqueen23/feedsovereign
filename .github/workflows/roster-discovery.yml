@@ -22,6 +22,7 @@ jobs:
           from playwright.sync_api import sync_playwright
           from urllib.parse import urlsplit
           import socket, ssl
+          import urllib.request, urllib.error
           host = 'coryellco.eforcesoftware.net'
           try:
               socket.getaddrinfo(host, 443)
@@ -31,6 +32,13 @@ jobs:
                       print('Provider TLS: verified')
           except Exception as e:
               print('Provider connection error:', type(e).__name__, str(e))
+          try:
+              with urllib.request.urlopen('https://'+host+'/inmatelist/scripts/widget.min.js', timeout=15) as res:
+                  print('Public script HTTP:', res.status, 'MIME:', res.headers.get('Content-Type'), 'Final path:', urlsplit(res.url).path)
+          except urllib.error.HTTPError as e:
+              print('Public script HTTP error:', e.code, 'MIME:', e.headers.get('Content-Type'), 'Final path:', urlsplit(e.url).path)
+          except Exception as e:
+              print('Public script error:', type(e).__name__)
           with sync_playwright() as p:
               browser = p.chromium.launch()
               page = browser.new_page()
