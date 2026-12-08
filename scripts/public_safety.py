@@ -15,10 +15,12 @@ from concurrent.futures import ThreadPoolExecutor
 import requests
 from bs4 import BeautifulSoup
 
-from booking_verification import booking_index, public_https, verified_booking
+from booking_photos import image_markup, photo_reference, prepare_photos, retire_photos
+from booking_verification import booking_index, normalized_name, verified_booking
 from regional_sources import COPPERAS, SOURCES, regional_news
 
 ROOT = Path(__file__).resolve().parents[1]
+ROOT_ASSETS = ROOT / "assets"
 COUNTIES = {"Bell", "Coryell", "Lampasas"}
 VERIFY_NOTES = (
     " The bulletin identifies an arrestee; age verification is pending.",
@@ -95,10 +97,8 @@ def parse_incidents(raw, url, date, bookings=None, editorial=None):
             arrested_name = " ".join(booking["arrested_name"].split())
         elif evidence:
             arrested_name = None
-        image = None
-        if booking and booking.get("photo_reuse_permitted") is True:
-            if public_https(booking.get("photo_url")):
-                image = booking["photo_url"]
+        photo = photo_reference(booking)
+        details = booking_details(booking, report) if arrest_reported else []
         if arrested_name:
             # The bulletin category is an incident classification, not a verified booking charge.
             title = "Copperas Cove | Arrest reported: " + arrested_name
@@ -106,7 +106,7 @@ def parse_incidents(raw, url, date, bookings=None, editorial=None):
             editorial.append(dict(
                 agency=COPPERAS, bulletin_url=url, report_number=report,
                 bulletin_date=date.date().isoformat(), listed_time=listed_time,
-                candidates=candidates, verified=bool(arrested_name), photo=bool(image),
+                candidates=candidates, verified=bool(arrested_name), photo=bool(photo),
                 duplicate=len(evidence) > 1 or len(candidates) > 1,
                 article_id=hashlib.sha256(f"{url}#report-{report}".encode()).hexdigest()[:24],
             ))
@@ -118,9 +118,22 @@ def parse_incidents(raw, url, date, bookings=None, editorial=None):
         )
         if arrested_name:
             description = f"Officially reported adult arrestee: {arrested_name}. " + description
+        if booking:
+            details_by_label = dict(details)
+            statements = [
+                f"{label}: {details_by_label[label]}."
+                for label in ("Reported charges", "Arrest date and time", "Arresting agency", "Case disposition")
+                if label in details_by_label
+            ]
+            if statements:
+                description = " ".join([*statements, description])
         result.append(dict(
             title=title, url=url, guid=url + "#report-" + report,
-            summary=description, date=format_datetime(date), image=image,
+            summary=description, date=format_datetime(date), image=None,
+            arrest_article=arrest_reported, photo_reference=photo,
+            photo_identity=(
+                urlsplit(booking["source_url"]).hostname, booking["booking_number"], normalized_name(arrested_name)
+            ) if photo else None,
             booking_source=booking["source_url"] if booking else None,
             details=booking_details(booking, report) if arrest_reported else [],
             bulletin_source=url,
@@ -197,7 +210,7 @@ def build_public_safety(directory, rss):
             desc = row["summary"] + " Arrests and allegations are not convictions."
             if named_arrest:
                 desc = "Officially reported arrest: " + row["arrested_name"].strip() + ". " + desc
-            items[url] = dict(title=title, url=url, summary=desc, date=format_datetime(date), image=None, reviewed_arrest=named_arrest, agency=row.get("agency", "Official public safety record"))
+            items[url] = dict(title=title, url=url, summary=desc, date=format_datetime(date), image=None, reviewed_arrest=named_arrest, arrest_article=named_arrest, agency=row.get("agency", "Official public safety record"))
         except (KeyError, ValueError, TypeError):
             continue
     # Publish document-level links, not individual booking records.
@@ -225,12 +238,36 @@ def build_public_safety(directory, rss):
     documents.sort(key=lambda item: parsedate_to_datetime(item["date"]), reverse=True)
     verified_documents = {url for url, _ in bookings}
     selected = documents[:3] + [item for item in documents[3:] if item["url"] in verified_documents]
+    archived_urls = set()
+    indexed_urls = {item["url"] for item in selected}
+    for (url, _), rows in bookings.items():
+        address = urlsplit(url)
+        if (url in indexed_urls or address.netloc != urlsplit(bulletin).netloc
+                or not address.path.startswith("/DocumentCenter/View/")):
+            continue
+        try:
+            date = datetime.fromisoformat(rows[0]["bulletin_date"]).replace(tzinfo=timezone.utc)
+        except (KeyError, TypeError, ValueError):
+            continue
+        if date > now or date.time() != datetime.min.time():
+            continue
+        # Reviewed reports can be corrected after their original feed window.
+        selected.append({"url": url, "date": format_datetime(date)})
+        indexed_urls.add(url)
+        archived_urls.add(url)
     with ThreadPoolExecutor(max_workers=4) as pool:
         for batch, candidates, success in pool.map(partial(read_bulletin, bookings=bookings), selected):
             if not success:
                 report[COPPERAS]["status"] = "bulletin_read_failed"
             editorial.extend(candidates)
             for item in batch:
+                if item["url"] in archived_urls:
+                    report_number = item["guid"].rsplit("#report-", 1)[-1]
+                    page_name = hashlib.sha256(item["guid"].encode()).hexdigest()[:24] + ".html"
+                    if ((item["url"], report_number) not in bookings
+                            or not (directory.parent / "incidents" / page_name).exists()):
+                        continue
+                    item["archive_only"] = True
                 items[item["guid"]] = item
     report[COPPERAS]["count"] = sum("#report-" in item.get("guid", "") for item in items.values())
     for item in regional_news(now, report):
@@ -240,6 +277,10 @@ def build_public_safety(directory, rss):
     pages = directory.parent / "incidents"
     pages.mkdir(parents=True, exist_ok=True)
     base = "https://cryptoqueen23.github.io/feedsovereign/incidents/"
+    published_photos = prepare_photos(
+        entries, directory.parent, ROOT_ASSETS / "booking-photo-unavailable.jpg"
+    )
+    active_pages = set()
     for item in entries:
         if "Police daily bulletin:" not in item["title"] and "#report-" not in item.get("guid", "") and not item.get("reviewed_arrest"):
             continue
@@ -249,12 +290,8 @@ def build_public_safety(directory, rss):
         location = html.escape(item["title"].split(" | ")[0])
         title = html.escape(item["title"])
         description = html.escape(item["summary"])
-        photo_meta = photo = booking_link = ""
-        if item.get("image"):
-            image = html.escape(item["image"], quote=True)
-            photo_meta = f'<meta property="og:image" content="{image}">'
-            photo = (f'<figure><img src="{image}" alt="Official booking photograph" '
-                     'style="max-width:100%;height:auto"><figcaption>Official booking photograph</figcaption></figure>')
+        photo_meta, photo = image_markup(item)
+        booking_link = ""
         if item.get("booking_source"):
             source = html.escape(item["booking_source"], quote=True)
             booking_link = f' <a href="{source}">Official booking record</a>.'
@@ -276,8 +313,10 @@ def build_public_safety(directory, rss):
         </style></head><body><header><strong>Central Texas Mugshots Gone Wild</strong><small>Local public safety reporting</small></header><main><article><div class="kicker">Police activity</div><h1>{title}</h1><p class="meta">Bulletin date: {display_date} · {location}, Texas</p><p>{description}</p>{detail_html}{photo}<aside><strong>Source:</strong> {agency}.{booking_link}</aside></article></main><footer>Central Texas Mugshots Gone Wild · Public safety news</footer></body></html>"""
 
         (pages / filename).write_text(page, encoding="utf-8")
+        active_pages.add(filename)
         item["url"] = base + filename
         item["guid"] = item["url"]
+    retire_photos(pages, active_pages, published_photos)
     for archived in pages.glob("*.html"):
         original = archived.read_text(encoding="utf-8")
         cleaned = original
@@ -285,7 +324,10 @@ def build_public_safety(directory, rss):
             cleaned = cleaned.replace(note, "")
         if cleaned != original:
             archived.write_text(cleaned, encoding="utf-8")
-    entries = [item for item in entries if "Police daily bulletin:" not in item["title"]]
+    entries = [
+        item for item in entries
+        if "Police daily bulletin:" not in item["title"] and not item.get("archive_only")
+    ]
     if private_dir:
         private_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
         target = private_dir / "snapshot.json"
