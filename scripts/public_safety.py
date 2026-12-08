@@ -16,8 +16,20 @@ from bs4 import BeautifulSoup
 ROOT = Path(__file__).resolve().parents[1]
 COUNTIES = {"Bell", "Coryell", "Lampasas"}
 
+
+def explicit_adult_arrest(body):
+    # Require an explicit arrestee field and an age in the same field.
+    # Do not infer identity from nearby names or unrelated ages.
+    match = re.search(r"(?im)^\s*(?:ARRESTED PERSON|ARRESTEE|PERSON ARRESTED)\s*:\s*([A-Z][A-Z .,'-]{2,90}?)\s*(?:[,;]\s*|\s+)AGE\s*:\s*(\d{2,3})\b", body)
+    if not match or not 18 <= int(match.group(2)) <= 120:
+        return None
+    if re.search(r"\b(?:NOT ARRESTED|NO ARREST|JUVENILE|VICTIM|WITNESS)\b", body, re.I):
+        return None
+    return match.group(1).strip(" ,;").title()
+
+
 def parse_incidents(raw, url, date):
-    # Fixed category labels only: never republish names, addresses or juvenile details.
+    # Only explicitly labeled adult arrestees may be named.
     rows = re.split(r"(?m)^\s*\d{4}\s+(\d{2}-\d+)\s+", raw)
     result = []
     categories = [
@@ -44,8 +56,11 @@ def parse_incidents(raw, url, date):
         title = "Copperas Cove | " + (category if category.startswith("Reported ") else category + " report")
         if arrest_reported:
             title = "Copperas Cove | Arrest reported: " + re.sub(r"^reported ", "", category.lower())
+        arrested_name = explicit_adult_arrest(rows[i+1]) if arrest_reported else None
+        if arrested_name:
+            title = "Copperas Cove | Arrest reported: " + arrested_name + " — " + category.lower()
         guid = url + "#report-" + report
-        result.append(dict(title=title, url=url, guid=guid, summary="Copperas Cove Police Department reported " + re.sub(r"^reported ", "", category.lower()) + " in its " + date.strftime("%B %d, %Y") + " daily bulletin (report " + report + "). Reports and allegations do not establish guilt.", date=format_datetime(date), image=None, arrest_reported=arrest_reported))
+        result.append(dict(title=title, url=url, guid=guid, summary=(("Officially reported adult arrestee: " + arrested_name + ". ") if arrested_name else "") + "Copperas Cove Police Department reported " + re.sub(r"^reported ", "", category.lower()) + " in its " + date.strftime("%B %d, %Y") + " daily bulletin (report " + report + "). Reports and allegations do not establish guilt.", date=format_datetime(date), image=None, arrest_reported=arrest_reported, arrested_name=arrested_name))
     return result
 
 def read_bulletin(item):
@@ -128,7 +143,7 @@ def build_public_safety(directory, rss):
         location = html.escape(item["title"].split(" | ")[0])
         title = html.escape(item["title"])
         description = html.escape(item["summary"])
-        if item.get("arrest_reported"):
+        if item.get("arrest_reported") and not item.get("arrested_name"):
             description += " The record includes explicit arrest wording; the person and charge relationship require verification."
         if "Police daily bulletin:" in item["title"]:
             item["summary"] = "Daily police activity overview. Individual incident summaries are available in this feed. Reports and allegations do not establish guilt."
