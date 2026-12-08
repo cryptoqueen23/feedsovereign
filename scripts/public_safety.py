@@ -3,7 +3,10 @@ import json
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 from email.utils import format_datetime
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urljoin
+import re
+import requests
+from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parents[1]
 COUNTIES = {"Bell", "Coryell", "Lampasas"}
@@ -29,6 +32,26 @@ def build_public_safety(directory, rss):
             items[url] = dict(title=title, url=url, summary=desc, date=format_datetime(date), image=None)
         except (KeyError, ValueError, TypeError):
             continue
+    # Publish document-level links, not individual booking records.
+    bulletin = "https://www.copperascovetx.gov/458/Daily-Bulletin"
+    try:
+        response = requests.get(bulletin, timeout=12)
+        response.raise_for_status()
+        for a in BeautifulSoup(response.text, "html.parser").select("a[href]"):
+            label = a.get_text(" ", strip=True)
+            match = re.fullmatch(r"([A-Za-z]+ \d{1,2}, \d{4})(?:\s*\(PDF\))?", label)
+            if not match:
+                continue
+            try:
+                date = datetime.strptime(match.group(1), "%B %d, %Y").replace(tzinfo=timezone.utc)
+            except ValueError:
+                continue
+            url = urljoin(bulletin, a["href"])
+            if urlsplit(url).hostname != urlsplit(bulletin).hostname or not now-timedelta(days=14) <= date <= now:
+                continue
+            items[url] = dict(title="Copperas Cove | Police daily bulletin: " + match.group(1), url=url, summary="Official daily police activity bulletin. Information is preliminary and may change. Arrests are not convictions.", date=format_datetime(date), image=None)
+    except requests.RequestException as exc:
+        print("Public safety bulletin unavailable:", exc)
     entries = sorted(items.values(), key=lambda x: __import__("email.utils", fromlist=["parsedate_to_datetime"]).parsedate_to_datetime(x["date"]), reverse=True)
     name = "Coryell Mugshots Gone Wild"
     slug = "mugshots-gone-wild"
