@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
-from email.utils import format_datetime
+from email.utils import format_datetime, parsedate_to_datetime
 from urllib.parse import urlsplit, urljoin
 import re
 import html
@@ -12,6 +12,8 @@ from pypdf import PdfReader
 from concurrent.futures import ThreadPoolExecutor
 import requests
 from bs4 import BeautifulSoup
+
+from county_notices import read_county_notices
 
 ROOT = Path(__file__).resolve().parents[1]
 COUNTIES = {"Bell", "Coryell", "Lampasas"}
@@ -87,7 +89,6 @@ def read_bulletin(item):
         if len(reader.pages) > 10:
             return []
         raw = "\n".join(page.extract_text() or "" for page in reader.pages)
-        from email.utils import parsedate_to_datetime
         return parse_incidents(raw, item["url"], parsedate_to_datetime(item["date"]))
     except Exception as exc:
         print("Bulletin parsing failed:", type(exc).__name__)
@@ -138,12 +139,14 @@ def build_public_safety(directory, rss):
     except requests.RequestException as exc:
         print("Public safety bulletin unavailable:", exc)
     documents = [item for item in items.values() if "Police daily bulletin:" in item["title"]]
-    documents.sort(key=lambda item: __import__("email.utils", fromlist=["parsedate_to_datetime"]).parsedate_to_datetime(item["date"]), reverse=True)
+    documents.sort(key=lambda item: parsedate_to_datetime(item["date"]), reverse=True)
     with ThreadPoolExecutor(max_workers=4) as pool:
         for batch in pool.map(read_bulletin, documents[:3]):
             for item in batch:
                 items[item["guid"]] = item
-    entries = sorted(items.values(), key=lambda x: __import__("email.utils", fromlist=["parsedate_to_datetime"]).parsedate_to_datetime(x["date"]), reverse=True)
+    entries = sorted(items.values(), key=lambda item: parsedate_to_datetime(item["date"]), reverse=True)
+    # These official notices link directly to the county and may have no publication date.
+    entries.extend(read_county_notices())
     # Keep existing overview pages accessible, but exclude them from the publishing feed.
     pages = directory.parent / "incidents"
     pages.mkdir(parents=True, exist_ok=True)
@@ -164,7 +167,6 @@ def build_public_safety(directory, rss):
         if "Police daily bulletin:" in item["title"]:
             item["summary"] = "Daily police activity overview. Individual incident summaries are available in this feed. Reports and allegations do not establish guilt."
             description = html.escape(item["summary"])
-        from email.utils import parsedate_to_datetime
         display_date = parsedate_to_datetime(item["date"]).strftime("%B %d, %Y")
         page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{title} | Coryell Mugshots Gone Wild</title><meta property="og:title" content="{title}"><meta property="og:description" content="{description}"><meta property="og:site_name" content="Coryell Mugshots Gone Wild"><style>
         *{{box-sizing:border-box}}body{{margin:0;background:#f4f5f7;color:#18212c;font:17px/1.65 system-ui,sans-serif}}header{{background:#172332;color:white;padding:24px max(20px,calc((100% - 760px)/2));border-bottom:5px solid #d79b43}}header strong{{font-size:clamp(20px,4vw,30px);line-height:1.2;display:block}}header small{{color:#e3e7ed}}main{{max-width:800px;margin:28px auto;padding:0 18px}}article{{background:white;border:1px solid #dce0e5;border-radius:12px;padding:clamp(20px,5vw,44px)}}h1{{font-size:clamp(28px,5vw,44px);line-height:1.15;margin:12px 0 20px}}.kicker{{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#82500b}}.meta{{color:#4b5563;font-size:14px}}aside{{border-top:1px solid #dce0e5;margin-top:28px;padding-top:18px;font-size:14px;color:#4b5563}}footer{{max-width:760px;margin:24px auto;padding:0 20px;font-size:13px;color:#4b5563}}@media(prefers-color-scheme:dark){{body{{background:#101720;color:#edf1f5}}article{{background:#1b2532;border-color:#394655}}.meta,aside,footer{{color:#c0cbd7}}.kicker{{color:#f2bd70}}}}
@@ -177,4 +179,4 @@ def build_public_safety(directory, rss):
     name = "Coryell Mugshots Gone Wild"
     slug = "mugshots-gone-wild"
     (directory / (slug + ".xml")).write_text(rss(name, "https://cryptoqueen23.github.io/feedsovereign/incidents/", entries), encoding="utf-8")
-    return dict(name=name, slug=slug, status="ok" if entries else "no_items", checked=now.isoformat(), count=len(entries), latest=entries[0]["title"] if entries else None, latest_date=entries[0]["date"] if entries else None, summaries=len(entries))
+    return dict(name=name, slug=slug, status="ok" if entries else "no_items", checked=now.isoformat(), count=len(entries), latest=entries[0]["title"] if entries else None, latest_date=entries[0].get("date") if entries else None, summaries=len(entries))

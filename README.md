@@ -31,3 +31,26 @@ The first extractor uses native feeds when found, then a conservative HTML artic
 ## License
 
 All rights reserved pending the owner's commercial licensing decision.
+
+## Public safety sources
+
+The [public safety RSS](https://cryptoqueen23.github.io/feedsovereign/feeds/mugshots-gone-wild.xml)
+combines Copperas Cove police bulletin summaries and reviewed records with official
+county safety notices. The Bell County Fire Marshal publishes its
+[burn ban status](https://www.bellcountytx.com/departments/fire_marshal/burn_ban_status.php),
+and [Lampasas County Emergency Management](https://www.co.lampasas.tx.us/page/lampasas.Emergency)
+links to its wildfire guidance. The notices link to their original sources. Feed
+items omit publication dates where the source gives no publication timestamp.
+A failed or unrecognized county response is skipped independently.
+
+The [Coryell County jail roster](https://coryellcountysheriff.com/jail-roster/) is
+a public eFORCE embed. Its JavaScript calls
+`POST /inmatelist/InmateList.asmx/GetInmateWidgetData` with an `X-Api-Key`
+header on the provider domain. The script returned HTTP 200 as JavaScript, but
+the API returned HTTP 401 without a key. The embed supplies a widget key for
+the sheriff's page. Feed ingestion needs provider confirmation of a supported
+integration and its access terms. The feed builder uses the Copperas Cove
+bulletins for automated Coryell coverage. Bell County's linked inmate inquiry
+returned HTTP 503 from the build environment, and the Lampasas County Sheriff
+page did not expose a public booking feed. The two county notice sources
+provide public safety coverage while roster access remains unavailable.
