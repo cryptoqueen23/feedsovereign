@@ -28,6 +28,17 @@ def explicit_adult_arrest(body):
     return match.group(1).strip(" ,;").title()
 
 
+
+def bulletin_arrest(body):
+    # Actual bulletin syntax: ARRESTED: SURNAME, GIVEN NAMES: charge.
+    if re.search(r"\b(?:JUVENILE|MINOR|CHILD|NOT ARRESTED|NO ARREST)\b", body, re.I):
+        return None
+    m = re.search(r"\bARRESTED:\s*([A-Z][A-Z .'-]+),\s*([A-Z][A-Z .'-]+):", body, re.I)
+    if not m:
+        return None
+    return (m.group(2).strip() + " " + m.group(1).strip()).title()
+
+
 def parse_incidents(raw, url, date):
     # Only explicitly labeled adult arrestees may be named.
     rows = re.split(r"(?m)^\s*\d{4}\s+(\d{2}-\d+)\s+", raw)
@@ -57,10 +68,13 @@ def parse_incidents(raw, url, date):
         if arrest_reported:
             title = "Copperas Cove | Arrest reported: " + re.sub(r"^reported ", "", category.lower())
         arrested_name = explicit_adult_arrest(rows[i+1]) if arrest_reported else None
+        candidate = bulletin_arrest(rows[i+1]) if arrest_reported else None
+        if candidate and not arrested_name:
+            print('Named arrest detected; adult status requires review:', report)
         if arrested_name:
             title = "Copperas Cove | Arrest reported: " + arrested_name + " — " + category.lower()
         guid = url + "#report-" + report
-        result.append(dict(title=title, url=url, guid=guid, summary=(("Officially reported adult arrestee: " + arrested_name + ". ") if arrested_name else "") + "Copperas Cove Police Department reported " + re.sub(r"^reported ", "", category.lower()) + " in its " + date.strftime("%B %d, %Y") + " daily bulletin (report " + report + "). Reports and allegations do not establish guilt.", date=format_datetime(date), image=None, arrest_reported=arrest_reported, arrested_name=arrested_name))
+        result.append(dict(title=title, url=url, guid=guid, summary=(("Officially reported adult arrestee: " + arrested_name + ". ") if arrested_name else "") + "Copperas Cove Police Department reported " + re.sub(r"^reported ", "", category.lower()) + " in its " + date.strftime("%B %d, %Y") + " daily bulletin (report " + report + "). Reports and allegations do not establish guilt.", date=format_datetime(date), image=None, arrest_reported=arrest_reported, arrested_name=arrested_name, name_review_required=bool(candidate and not arrested_name)))
     return result
 
 def read_bulletin(item):
@@ -143,6 +157,8 @@ def build_public_safety(directory, rss):
         location = html.escape(item["title"].split(" | ")[0])
         title = html.escape(item["title"])
         description = html.escape(item["summary"])
+        if item.get("name_review_required"):
+            description += " The bulletin identifies an arrestee; age verification is pending."
         if item.get("arrest_reported") and not item.get("arrested_name"):
             description += " The record includes explicit arrest wording; the person and charge relationship require verification."
         if "Police daily bulletin:" in item["title"]:
