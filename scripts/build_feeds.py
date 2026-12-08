@@ -71,6 +71,34 @@ def extract_site(url):
         if len(result)>=30:break
     return result
 
+
+def extract_gatesville():
+    pages=[
+        ("https://www.gatesvilletx.com/government/city_council/agendas_minutes.php",r"\bCC\s+(Agenda|Packet|Minutes)\s+(20\d{2})\s+(\d{1,2})\s+(\d{1,2})\b"),
+        ("https://www.gatesvilletx.com/government/city_administration/city_manager/city_manager_monthly_reports.php",r"\b(?:City Manager Report|CM Report)\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(20\d{2})\b")
+    ]
+    items={}
+    for url,pattern in pages:
+        try:
+            response=fetch(url)
+            soup=BeautifulSoup(response.text,"html.parser")
+            for a in soup.select("a[href]"):
+                href=link(a.get("href"),response.url)
+                if not href or urllib.parse.urlsplit(href).hostname.removeprefix("www.")!="gatesvilletx.com":continue
+                if not urllib.parse.urlsplit(href).path.lower().endswith(".pdf"):continue
+                label=plain(a.get_text(" ",strip=True))
+                if not re.search(pattern,label,re.I):
+                    label=plain(a.parent.get_text(" ",strip=True))
+                match=re.search(pattern,label,re.I)
+                if not match:continue
+                title=match.group(0)
+                items[href]=dict(title="Gatesville | "+title,url=href,summary="Official City of Gatesville document: "+title+". The document date is not necessarily its publication date.",date=None,image=None)
+                if len(items)>=12:break
+        except (requests.RequestException,ValueError) as exc:
+            print("Gatesville source unavailable:",exc)
+    return list(items.values())
+
+
 def enrich(it):
     try:
         r=fetch(it["url"])
@@ -121,7 +149,9 @@ def main():
         target=directory/(slug+".xml");cards.append((name,slug))
         status="no_items"
         try:
-            if src.get("directory"):
+            if slug=="gatesville":
+                items=extract_gatesville()
+            elif src.get("directory"):
                 response=fetch(src["directory"])
                 soup=BeautifulSoup(response.text,"html.parser")
                 urls=[]
