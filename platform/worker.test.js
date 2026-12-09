@@ -76,7 +76,7 @@ test('collector persists decisions; failed and empty sources stay distinct; priv
   const env = { DB: database() };
   const collect = async source => {
     if (source.html) throw Error('temporary outage');
-    return source.trustedPublication ? [entry] : [{ ...entry, title: 'Private candidate' }];
+    return source.trustedPublication ? [entry] : [{ ...entry, title: 'Private candidate' }, { ...entry, title: 'Private candidate' }];
   };
   assert.equal(await runCollection(env.DB, collect), true);
   const publicRSS = async () => (await route(request('/feeds/platform.xml'), env)).text();
@@ -85,6 +85,7 @@ test('collector persists decisions; failed and empty sources stay distinct; priv
   const data = async () => (await route(request('/admin/data'), env, owner)).json();
   const first = await data();
   assert.equal(first.review.length, 1);
+  assert.equal(first.health.find(row => row.id === 'hays').item_count, 1);
   assert.equal(first.health.find(row => row.id === 'roundrock').status, 'unavailable');
   const apply = (action, target) => route(request('/admin/actions', { action, target }), env, owner);
   await apply('suppress', first.timeline[0].id);

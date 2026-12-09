@@ -59,7 +59,8 @@ export async function runCollection(db, collect = collectSource) {
       if (!source) continue;
       let items;
       try {
-        items = await collect(source);
+        const records = await collect(source);
+        items = [...new Map(records.map(record => [record.key, record])).values()];
       } catch (error) {
         const checked = now();
         const failures = Math.min(row.failures + 1, 8);
