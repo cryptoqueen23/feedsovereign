@@ -51,7 +51,7 @@ def handle_review(record, decision, value, drafts, approved):
     if decision not in {"approve", "reject"}:
         raise ValueError("Unknown review decision.")
     kind = value.get("record_type", "booking_verification")
-    if decision == "approve" and (kind not in EVIDENCE_TYPES or not identity or not verified_booking([value], identity)):
+    if decision == "approve" and (kind not in EVIDENCE_TYPES or not identity or not verified_booking([dict(value, reviewed=True)], identity)):
         raise ValueError("Approval requires one matching named adult and an authorized record.")
     if decision == "reject" and len(names) > 1 and not identity:
         raise ValueError("Enter the arrestee name to reject a record with multiple candidates.")
@@ -88,6 +88,7 @@ def card(record, state):
         "source_url": "", "source_authorized": False, "name_public": False,
         "record_type": "booking_verification", "arrest_verified": False, "arrested_name": "",
         "age_at_booking": None, "age_at_arrest": None, "adult_at_arrest_confirmed": False,
+        "texas_adult_proceeding_confirmed": False, "age17_editorial_approved": False,
         "photo_reuse_permitted": False,
     }
     template.update({field: [] if field == "charges" else "" for field in FIELDS})
