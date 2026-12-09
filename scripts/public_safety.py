@@ -470,7 +470,9 @@ def build_public_safety(directory, rss, *, category_health=None):
         category_health.extend(category_rows)
     name = PUBLICATION["brand"]
     slug = PUBLICATION["combined_feed_slug"]
-    return write_feed(directory, rss, name, slug, entries, now)
+    combined = write_feed(directory, rss, name, slug, entries, now)
+    combined["upstream"] = report
+    return combined
 
 
 def write_feed(directory, rss, name, slug, entries, now, *, channel_description=None):

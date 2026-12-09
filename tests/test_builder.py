@@ -23,8 +23,8 @@ class Tests(unittest.TestCase):
         self.assertEqual(item.findtext("guid"), bulletin + "#report-123")
         self.assertEqual(item.findtext("{http://purl.org/dc/elements/1.1/}source"), bulletin)
 
-    @patch("build_feeds.sleep")
-    @patch("build_feeds.requests.get")
+    @patch("source_http.sleep")
+    @patch("source_http.requests.get")
     def test_timeout_is_retried(self, get, pause):
         response = Mock(content=b"<rss/>")
         get.side_effect = [requests.ConnectTimeout(), response]
@@ -32,8 +32,8 @@ class Tests(unittest.TestCase):
         self.assertEqual(get.call_count, 2)
         pause.assert_called_once()
 
-    @patch("build_feeds.sleep")
-    @patch("build_feeds.requests.get")
+    @patch("source_http.sleep")
+    @patch("source_http.requests.get")
     def test_access_denial_is_not_retried(self, get, pause):
         response = requests.Response()
         response.status_code = 403
