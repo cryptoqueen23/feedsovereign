@@ -82,7 +82,27 @@ async function load() {
     button(card, 'Publish reviewed notice', () => action('publish_notice', item.id,
       {title: title.value, summary: summary.value, generalNotice: check.checked}));
   }
+  const arrestReview = section('Private arrest verification snapshot');
+  for (const record of data.editorial) {
+    const card = element(arrestReview, 'article');
+    element(card, 'h3', [record.agency, record.report_number].filter(Boolean).join(' · '));
+    element(card, 'p', record.name_status);
+    for (const candidate of record.candidates || []) {
+      element(card, 'p', [candidate.name, candidate.adulthood, candidate.photo_status].filter(Boolean).join(' · '));
+    }
+  }
   if (data.actor.role === 'owner') {
+    const subscriptions = section('Test subscription management');
+    const address = label(subscriptions, 'Reader email', 'input');
+    address.type = 'email';
+    const tier = label(subscriptions, 'Tier', 'select');
+    for (const name of ['premium','professional']) element(tier, 'option', name).value = name;
+    button(subscriptions, 'Grant 30-day test access', () => action('set_subscription',
+      address.value.trim().toLowerCase(), {tier: tier.value, days: 30}));
+    for (const item of data.subscriptions) {
+      const line = element(subscriptions, 'article', item.email+' · '+item.tier+' · '+item.expires_at);
+      button(line, 'Revoke subscription', () => action('remove_subscription', item.email));
+    }
     const permissions = section('Administrator access');
     const email = label(permissions, 'Administrator email', 'input');
     email.type = 'email';
