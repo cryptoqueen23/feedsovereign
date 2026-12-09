@@ -13,8 +13,10 @@ def county_entries(entries, county):
         if item.get("county"):
             if item["county"] == county:
                 yield item
-        elif county in PUBLICATION["agency_coverage"].get(item.get("agency"), ()):
-            yield item
+        else:
+            coverage = PUBLICATION["agency_coverage"].get(item.get("agency"), ())
+            if len(coverage) == 1 and county == coverage[0]:
+                yield item
 
 
 def county_slug(county):

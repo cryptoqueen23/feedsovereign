@@ -171,3 +171,33 @@ def regional_news(now, report):
         except (requests.RequestException, ValueError) as exc:
             report[agency] = {"status": "unavailable", "count": count}
             print(f"{agency} news unavailable: {type(exc).__name__}")
+
+
+def retained_news(previous_feed, now, report):
+    """Keep recent official news on temporary source failures without changing its ID."""
+    from email.utils import parsedate_to_datetime
+    from xml.etree import ElementTree as ET
+
+    unavailable = {agency for agency, info in report.items() if info["status"] == "unavailable"}
+    if not unavailable or not previous_feed.exists():
+        return
+    try:
+        root = ET.parse(previous_feed)
+    except (ET.ParseError, OSError):
+        return
+    for row in root.findall("./channel/item"):
+        title, url = row.findtext("title", ""), row.findtext("link", "")
+        agency = title.partition(" | ")[0]
+        if agency not in unavailable or row.findtext("category") != "Public safety news":
+            continue
+        parsed_url = urlsplit(url)
+        if parsed_url.scheme != "https" or parsed_url.hostname != urlsplit(SOURCES[agency][0]).hostname:
+            continue
+        try:
+            stamp = parsedate_to_datetime(row.findtext("pubDate"))
+        except (TypeError, ValueError):
+            continue
+        if stamp.tzinfo and now - timedelta(days=14) <= stamp <= now:
+            yield dict(title=title, url=url, guid=row.findtext("guid", url),
+                       summary=row.findtext("description", ""), category="Public safety news",
+                       date=format_datetime(stamp), agency=agency, image=None)

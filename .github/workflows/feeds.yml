@@ -4,6 +4,14 @@ on:
     - cron: '*/5 * * * *'
   workflow_dispatch:
     inputs:
+      remove_article_url:
+        description: 'Exact article URL to permanently exclude (optional)'
+        required: false
+        type: string
+      restore_article_url:
+        description: 'Exact previously excluded URL to restore (optional)'
+        required: false
+        type: string
       bulletin_backfill_days:
         description: 'Reprocess up to 31 days of indexed Copperas Cove bulletin archives (0 disables)'
         required: false
@@ -30,6 +38,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Apply owner editorial decision
+        env:
+          REMOVE_URL: ${{ inputs.remove_article_url }}
+          RESTORE_URL: ${{ inputs.restore_article_url }}
+        run: |
+          python - <<'PY'
+          import os, json, hashlib
+          from pathlib import Path
+          p = Path("editorial_exclusions.json")
+          values = set(json.loads(p.read_text()))
+          for variable, action in [("REMOVE_URL", values.add), ("RESTORE_URL", values.discard)]:
+              url = os.environ.get(variable, "").strip()
+              if url:
+                  if not url.startswith(("https://", "http://")):
+                      raise ValueError("Enter an exact article URL")
+                  action(hashlib.sha256(url.encode()).hexdigest())
+          p.write_text(json.dumps(sorted(values), indent=2) + "\n")
+          PY
       - run: pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
       - run: python scripts/build_feeds.py
@@ -41,7 +67,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add public
+          git add public editorial_exclusions.json
           git diff --cached --quiet || (git commit -m 'Refresh generated RSS feeds' && git push)
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

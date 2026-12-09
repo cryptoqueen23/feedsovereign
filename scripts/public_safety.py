@@ -21,7 +21,7 @@ from booking_verification import EVIDENCE_TYPES, booking_index, confirms_adultho
 from placeholders import DISCLOSURE, PlaceholderLibrary
 from publication import PUBLICATION, county_entries, county_slug
 from release_arrests import official_release_arrests
-from regional_sources import COPPERAS, SOURCES, regional_news
+from regional_sources import COPPERAS, SOURCES, regional_news, retained_news
 
 ROOT = Path(__file__).resolve().parents[1]
 VERIFY_NOTES = (
@@ -374,11 +374,18 @@ def build_public_safety(directory, rss, *, category_health=None):
             items.setdefault(item["guid"], item)
     for item in news:
         items.setdefault(item["url"], item)
+    prior = directory / (PUBLICATION["combined_feed_slug"] + ".xml")
+    for item in retained_news(prior, now, report):
+        items.setdefault(item["url"], item)
     entries = sorted(items.values(), key=lambda item: parsedate_to_datetime(item["date"]), reverse=True)
     # Keep existing overview pages accessible, but exclude them from the publishing feed.
     pages = directory.parent / "incidents"
     pages.mkdir(parents=True, exist_ok=True)
     base = "https://cryptoqueen23.github.io/feedsovereign/incidents/"
+    from exclusions import excluded
+    entries = [item for item in entries if not excluded(item["url"], item.get("guid"), base + hashlib.sha256(item.get("guid", item["url"]).encode()).hexdigest()[:24] + ".html")]
+    for archived in pages.glob("*.html"):
+        if excluded(base + archived.name): archived.unlink()
     placeholders = PlaceholderLibrary(directory.parent)
     published_photos = prepare_photos(entries, directory.parent, placeholders)
     brand = html.escape(PUBLICATION["brand"])
