@@ -15,8 +15,9 @@ from concurrent.futures import ThreadPoolExecutor
 import requests
 from bs4 import BeautifulSoup
 
+from arrest_records import adult_booking, read_arrest_fields
 from booking_photos import image_markup, photo_reference, prepare_photos, retire_photos
-from booking_verification import booking_index, normalized_name, verified_booking
+from booking_verification import EVIDENCE_TYPES, booking_index, confirms_adulthood, normalized_name
 from placeholders import DISCLOSURE, PlaceholderLibrary
 from publication import PUBLICATION, county_entries, county_slug
 from release_arrests import official_release_arrests
@@ -27,34 +28,6 @@ VERIFY_NOTES = (
     " The bulletin identifies an arrestee; age verification is pending.",
     " The record includes explicit arrest wording; the person and charge relationship require verification.",
 )
-
-
-def explicit_adult_arrest(body):
-    # Require an explicit arrestee field and an age in the same field.
-    # Do not infer identity from nearby names or unrelated ages.
-    matches = list(re.finditer(r"(?im)^\s*(?:ARRESTED PERSON|ARRESTEE|PERSON ARRESTED)\s*:\s*([A-Z][A-Z .,'-]{2,90}?)\s*(?:[,;]\s*|\s+)AGE\s*:\s*(\d{2,3})\b", body))
-    if len(matches) != 1 or not 18 <= int(matches[0].group(2)) <= 120:
-        return None
-    if re.search(r"\b(?:NOT ARRESTED|NO ARREST|JUVENILE|VICTIM|WITNESS)\b", body, re.I):
-        return None
-    return matches[0].group(1).strip(" ,;").title()
-
-
-
-def bulletin_arrests(body):
-    if re.search(r"\b(?:JUVENILE|MINOR|CHILD|NOT ARRESTED|NO ARREST)\b", body, re.I):
-        return
-    # A report row may contain an incident first and a wrapped arrest section later.
-    for section in re.split(r"(?i)\bARRESTED:[ \t]*", body)[1:]:
-        match = re.match(r"\s*([\w .’'-]+),\s*([\w .’'\s-]+?):\s*(.+)", section, re.DOTALL)
-        if not match:
-            continue
-        surname, given, reason = match.groups()
-        given = " ".join(given.split())
-        reason = " ".join(reason.split())
-        # The bulletin separates the final location from the arrest reason with a colon.
-        reason = re.sub(r":\s*\d+\s+[^:]+[.]?\s*$", "", reason).rstrip(".")
-        yield {"name": f"{given} {surname.strip()}".title(), "charge_line": reason}
 
 
 def reported_arrest_reason(candidates):
@@ -88,12 +61,15 @@ def reported_arrest_reason(candidates):
 
 
 def name_review_status(candidates, evidence, arrested_name):
+    if len(candidates) > 1:
+        return "Multiple named arrests in this report. Verify each person separately."
     if arrested_name:
         return "Verified adult"
-    if len(candidates) > 1:
-        return "Multiple named arrests in this report require separate verification."
     if not candidates:
         return "No unambiguous name followed the arrest marker."
+    source_age = candidates[0].get("age")
+    if source_age is not None and not 18 <= source_age <= 120:
+        return "The age in the named arrest field does not verify adulthood."
     if not evidence:
         return "Bulletin has no adult age and no authorized evidence matches this report and name."
     if len(evidence) > 1:
@@ -106,8 +82,7 @@ def name_review_status(candidates, evidence, arrested_name):
     name = row.get("arrested_name")
     if not isinstance(name, str) or normalized_name(name) != normalized_name(candidates[0]["name"]):
         return "Reviewed name does not match the bulletin."
-    age = row.get("age_at_booking")
-    if type(age) is not int or not 18 <= age <= 120:
+    if not confirms_adulthood(row):
         return "Reviewed evidence does not confirm adulthood."
     return "Reviewed evidence lacks a valid official source citation."
 
@@ -134,30 +109,21 @@ def parse_incidents(raw, url, date, bookings=None, editorial=None):
         if re.search(r"JUVENILE|RUNAWAY|MINOR|CHILD|SEXUAL", body):
             continue
         category = next((label for pattern, label in categories if re.search(pattern, body)), None)
-        # Distinguish explicit arrest wording from ordinary incident reports.
-        arrest_reported = (
-            bool(re.search(r"\b(?:ARRESTED|ARREST OF|WAS TAKEN INTO CUSTODY)\b", body))
-            and not re.search(r"\b(?:NOT ARRESTED|NO ARREST)\b", body)
-        )
+        arrests = read_arrest_fields(original)
+        candidates = [arrest for arrest in arrests if arrest["name"]]
+        arrest_reported = bool(arrests)
         if not category and not arrest_reported:
             continue
         category = category or "Police activity"
-        # Never infer a person's role from name recognition alone.
         title = "Copperas Cove | " + (category if category.startswith("Reported ") else category + " report")
         if arrest_reported:
             title = "Copperas Cove | Arrest reported: " + re.sub(r"^reported ", "", category.lower())
-        arrested_name = explicit_adult_arrest(original) if arrest_reported else None
-        candidates = list(bulletin_arrests(original)) if arrest_reported else []
-        candidate = candidates[0]["name"] if len(candidates) == 1 else None
-        if len(candidates) > 1:
-            arrested_name = None
         evidence = bookings.get((url, report), [])
-        booking = verified_booking(evidence, candidate or arrested_name)
-        if booking:
-            arrested_name = " ".join(booking["arrested_name"].split())
-        elif evidence:
-            arrested_name = None
-        reason = reported_arrest_reason(candidates)
+        verified_people = [adult_booking(arrest, evidence) for arrest in candidates]
+        verified_names = list(dict.fromkeys(name for name, _ in verified_people if name))
+        arrested_name = ", ".join(verified_names) or None
+        booking = verified_people[0][1] if len(arrests) == 1 and verified_people else None
+        reason = reported_arrest_reason(arrests)
         photo = photo_reference(booking)
         details = booking_details(booking, report)
         if not any(label == "City" for label, _ in details):
@@ -166,6 +132,24 @@ def parse_incidents(raw, url, date, bookings=None, editorial=None):
             details.append(("Bulletin time", f"{listed_time[:2]}:{listed_time[2:]}"))
         if reason:
             details.append(("Bulletin arrest reason", reason))
+        if len(arrests) > 1:
+            for name, record in verified_people:
+                if name and record:
+                    details.extend(
+                        (f"{label} for {name}", value)
+                        for label, value in booking_details(record, report)[1:]
+                    )
+            details.append(("Reported arrests", str(len(arrests))))
+            for index, arrest in enumerate(arrests, 1):
+                arrest_reason = reported_arrest_reason([arrest])
+                if arrest_reason:
+                    name = next(
+                        (public_name for public_name in verified_names
+                         if arrest["name"] and normalized_name(public_name) == normalized_name(arrest["name"])),
+                        None,
+                    )
+                    label = f"Reported reason for {name}" if name else f"Arrest {index} reported reason"
+                    details.append((label, arrest_reason))
         if arrested_name:
             # The bulletin category is an incident classification, not a verified booking charge.
             title = "Copperas Cove | Arrest reported: " + arrested_name
@@ -173,7 +157,16 @@ def parse_incidents(raw, url, date, bookings=None, editorial=None):
             editorial.append(dict(
                 agency=COPPERAS, bulletin_url=url, report_number=report,
                 bulletin_date=date.date().isoformat(), listed_time=listed_time,
-                candidates=candidates, verified=bool(arrested_name), photo=bool(photo),
+                candidates=[
+                    dict(
+                        candidate, name_disclosure="Explicitly disclosed by police",
+                        adulthood="Confirmed" if name else "Unknown",
+                        photo_status="Authorized reference on file" if len(arrests) == 1 and photo
+                                     else "No authorized photo available for publication",
+                    )
+                    for candidate, (name, _) in zip(candidates, verified_people)
+                ],
+                verified=bool(arrested_name), photo=bool(photo), arrest_count=len(arrests),
                 name_status=name_review_status(candidates, evidence, arrested_name),
                 duplicate=len(evidence) > 1 or len(candidates) > 1,
                 article_id=hashlib.sha256(f"{url}#report-{report}".encode()).hexdigest()[:24],
@@ -189,7 +182,8 @@ def parse_incidents(raw, url, date, bookings=None, editorial=None):
         if reason:
             description = f"Bulletin arrest reason: {reason}. " + description
         if arrested_name:
-            description = f"Officially reported adult arrestee: {arrested_name}. " + description
+            label = "Officially reported adult arrestee" if len(verified_names) == 1 else "Officially reported adult arrestees"
+            description = f"{label}: {arrested_name}. " + description
         if booking:
             details_by_label = dict(details)
             statements = [
@@ -209,6 +203,8 @@ def parse_incidents(raw, url, date, bookings=None, editorial=None):
                 urlsplit(booking["source_url"]).hostname, booking["booking_number"], normalized_name(arrested_name)
             ) if photo else None,
             booking_source=booking["source_url"] if booking else None,
+            booking_source_label="Official adulthood evidence" if booking and booking.get("record_type") == "adult_verification"
+                                 else "Official booking record",
             details=details,
             bulletin_source=url,
         ))
@@ -267,7 +263,7 @@ def build_public_safety(directory, rss, *, category_health=None):
     items = {}
     now = datetime.now(timezone.utc)
     for row in records:
-        if (row.get("record_type") == "booking_verification"
+        if (row.get("record_type") in EVIDENCE_TYPES
                 or row.get("county") not in PUBLICATION["county_feeds"] or row.get("reviewed") is not True):
             continue
         named_arrest = (row.get("record_type") == "arrest" and row.get("adult_verified") is True and row.get("name_verified") is True and isinstance(row.get("arrested_name"), str) and bool(row["arrested_name"].strip()))
@@ -402,7 +398,8 @@ def build_public_safety(directory, rss, *, category_health=None):
         booking_link = ""
         if item.get("booking_source"):
             source = html.escape(item["booking_source"], quote=True)
-            booking_link = f' <a href="{source}">Official booking record</a>.'
+            label = html.escape(item["booking_source_label"])
+            booking_link = f' <a href="{source}">{label}</a>.'
         if "Police daily bulletin:" in item["title"]:
             item["summary"] = "Daily police activity overview. Individual incident summaries are available in this feed. Reports and allegations do not establish guilt."
             description = html.escape(item["summary"])

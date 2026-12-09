@@ -8,7 +8,7 @@ from pathlib import Path
 import secrets
 from urllib.parse import parse_qs
 
-from booking_verification import verified_booking
+from booking_verification import EVIDENCE_TYPES, normalized_name, verified_booking
 
 FIELDS = (
     "arrest_datetime", "charges", "arresting_agency", "city", "county",
@@ -40,45 +40,54 @@ def save(name, value):
 
 def handle_review(record, decision, value, drafts, approved):
     key = record["article_id"]
+    names = record["candidates"]
+    supplied = value.get("arrested_name")
+    selected = [row for row in names if isinstance(supplied, str)
+                and normalized_name(supplied) == normalized_name(row["name"])]
+    identity = selected[0]["name"] if len(selected) == 1 else None
+    if decision == "edit":
+        drafts[key] = {"decision": "awaiting verification", "evidence": value}
+        return
+    if decision not in {"approve", "reject"}:
+        raise ValueError("Unknown review decision.")
+    kind = value.get("record_type", "booking_verification")
+    if decision == "approve" and (kind not in EVIDENCE_TYPES or not identity or not verified_booking([value], identity)):
+        raise ValueError("Approval requires one matching named adult and an authorized record.")
+    if decision == "reject" and len(names) > 1 and not identity:
+        raise ValueError("Enter the arrestee name to reject a record with multiple candidates.")
+    identity_key = normalized_name(identity) if identity else None
     approved[:] = [
         row for row in approved
-        if (row["bulletin_url"], row["report_number"])
-        != (record["bulletin_url"], record["report_number"])
+        if (row["bulletin_url"], row["report_number"]) != (record["bulletin_url"], record["report_number"])
+        or (identity_key is not None and isinstance(row.get("arrested_name"), str)
+            and normalized_name(row["arrested_name"]) != identity_key)
     ]
+    reviewed = dict(
+        record_type=kind if decision == "approve" else "booking_verification", reviewed=True,
+        bulletin_url=record["bulletin_url"], report_number=record["report_number"],
+        bulletin_date=record.get("bulletin_date"),
+    )
     if decision == "reject":
-        approved.append(dict(
-            record_type="booking_verification", reviewed=True, rejected=True,
-            bulletin_url=record["bulletin_url"], report_number=record["report_number"],
-            bulletin_date=record.get("bulletin_date"),
-        ))
+        approved.append(dict(reviewed, rejected=True, arrested_name=identity))
         drafts[key] = {"decision": "rejected", "evidence": value}
-        return
-    if decision == "approve":
-        names = record["candidates"]
-        value.update(
-            record_type="booking_verification", reviewed=True,
-            bulletin_url=record["bulletin_url"], report_number=record["report_number"],
-            bulletin_date=record.get("bulletin_date"),
-        )
-        if len(names) != 1 or record["duplicate"] or not verified_booking([value], names[0]["name"]):
-            raise ValueError("Approval requires one unambiguous adult arrest and an authorized record.")
-        approved.append(value)
-        drafts[key] = {"decision": "approved", "evidence": value}
-    elif decision == "edit":
-        drafts[key] = {"decision": "awaiting verification", "evidence": value}
     else:
-        raise ValueError("Unknown review decision.")
+        approved.append(dict(value, **reviewed))
+        drafts[key] = {"decision": "approved", "evidence": value}
 
 
 def card(record, state):
     evidence = state.get("evidence", {})
     missing = ", ".join(key.replace("_", " ") for key in FIELDS if not evidence.get(key))
     candidates = "; ".join(
-        f'{row["name"]} ({row["charge_line"]})' for row in record["candidates"]
+        f'{row["name"]} ({row["charge_line"]}) · Name: {row.get("name_disclosure", "Disclosed")} '
+        f'· Adulthood: {row.get("adulthood", "Unknown")} '
+        f'· Photo: {row.get("photo_status", "No authorized photo on file")}'
+        for row in record["candidates"]
     ) or "No unambiguous name in arrest field"
     template = {
         "source_url": "", "source_authorized": False, "name_public": False,
-        "arrest_verified": False, "arrested_name": "", "age_at_booking": None,
+        "record_type": "booking_verification", "arrest_verified": False, "arrested_name": "",
+        "age_at_booking": None, "age_at_arrest": None, "adult_at_arrest_confirmed": False,
         "photo_reuse_permitted": False,
     }
     template.update({field: [] if field == "charges" else "" for field in FIELDS})
@@ -96,7 +105,7 @@ def card(record, state):
     <form method="post">
       <input type="hidden" name="token" value="{TOKEN}">
       <input type="hidden" name="record" value="{record['article_id']}">
-      <label for="evidence-{record['article_id']}">Reviewed official booking evidence (JSON)</label>
+      <label for="evidence-{record['article_id']}">Reviewed official booking or adulthood evidence (JSON)</label>
       <textarea id="evidence-{record['article_id']}" name="evidence" rows="12">{html.escape(json.dumps(template, indent=2))}</textarea>
       <button name="decision" value="edit">Save edit</button>
       <button name="decision" value="approve">Approve</button>

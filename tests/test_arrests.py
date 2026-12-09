@@ -54,7 +54,31 @@ class ArrestTests(unittest.TestCase):
         item, = parse_incidents(
             RAW + " ARRESTED: SAMPLE, TAYLOR: THEFT\n", URL, DAY, booking_index([EVIDENCE])
         )
-        self.assertNotIn("Example", item["title"])
+        self.assertIn("Jordan Example", item["title"])
+        self.assertNotIn("Taylor Sample", item["title"])
+        self.assertIsNone(item["photo_reference"])
+
+    def test_authoritative_adulthood_evidence_does_not_require_a_booking(self):
+        record = dict(
+            EVIDENCE, record_type="adult_verification", age_at_booking=None,
+            adult_at_arrest_confirmed=True, source_url="https://example.org/official-case-record",
+            booking_number=None, photo_url=None,
+        )
+        review = []
+        article, = parse_incidents(RAW, URL, DAY, booking_index([record]), review)
+        self.assertIn("Jordan Example", article["title"])
+        self.assertIsNone(article["photo_reference"])
+        self.assertEqual(article["booking_source_label"], "Official adulthood evidence")
+        candidate, = review[0]["candidates"]
+        self.assertEqual(candidate["name_disclosure"], "Explicitly disclosed by police")
+        self.assertEqual(candidate["adulthood"], "Confirmed")
+        self.assertIn("No authorized photo", candidate["photo_status"])
+        for changed in (
+            dict(record, adult_at_arrest_confirmed=False), dict(record, age_at_arrest=17),
+            dict(record, arrested_name="Avery Example"),
+        ):
+            item, = parse_incidents(RAW, URL, DAY, booking_index([changed]))
+            self.assertNotIn("Jordan Example", item["title"])
 
     def test_photo_requires_separate_permission(self):
         evidence = [dict(EVIDENCE, photo_reuse_permitted=False)]
@@ -151,6 +175,38 @@ class ArrestTests(unittest.TestCase):
         self.assertNotIn("SECOND STREET", second["summary"])
         self.assertFalse(incident["arrest_article"])
         self.assertEqual(len(editorial), 2)
+
+    def test_distinguishes_arrests_from_roles_and_intent(self):
+        raw = ("0800 26-1111 THEFT: suspect may be arrested.\n"
+               "  VICTIM: NAME, JANE.\n"
+               "0810 26-1234 ARRESTED: Jordan Example, age 25: THEFT.\n"
+               "  Witness: Smith, Joan.\n"
+               "  Charges: assault.\n"
+               "0820 26-1235 ARRESTED: THEFT OF PROPERTY.\n"
+               "0830 26-1236 THEFT: A suspect was not arrested.\n")
+        first, named, unnamed, last = parse_incidents(raw, URL, DAY)
+        self.assertFalse(first["arrest_article"])
+        self.assertIn("Jordan Example", named["title"])
+        self.assertIn("Theft", named["summary"])
+        self.assertNotIn("Assault", named["summary"])
+        self.assertTrue(unnamed["arrest_article"])
+        self.assertIn("Theft", unnamed["summary"])
+        self.assertFalse(last["arrest_article"])
+
+    def test_multiple_arrests_keep_one_report_and_approve_each_name(self):
+        raw = "0810 26-1234 ARRESTED: EXAMPLE, JORDAN: THEFT\n  ARRESTED: Casey Sample: ASSAULT\n"
+        intake = []
+        parse_incidents(raw, URL, DAY, editorial=intake)
+        record, = intake
+        drafts, approved = {}, []
+        handle_review(record, "approve", dict(EVIDENCE), drafts, approved)
+        handle_review(record, "approve", dict(EVIDENCE, arrested_name="Casey Sample"), drafts, approved)
+        result, = parse_incidents(raw, URL, DAY, booking_index(approved))
+        self.assertIn("Jordan Example", result["title"])
+        self.assertIn("Casey Sample", result["title"])
+        self.assertIn(("Reported arrests", "2"), result["details"])
+        self.assertEqual(result["guid"], URL + "#report-26-1234")
+        self.assertIsNone(result["photo_reference"])
 
     def test_native_news_parsers_keep_original_urls(self):
         killeen = b"<rss version='2.0'><channel><item><title>Charges filed</title><link>https://killeenpdnews.com/a</link><pubDate>Mon, 07 Dec 2026 12:00:00 GMT</pubDate></item></channel></rss>"

@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 from bs4 import BeautifulSoup
 import requests
 
+from arrest_records import adult_booking
 from regional_sources import AUSTIN, AUSTIN_NEWS
 
 TRAVIS = "Travis County Sheriff's Office"
@@ -41,8 +42,10 @@ def read_travis_release(soup):
             rf"was arrested on scene and is charged with ({CHARGE})\.",
             statement,
         )
-        if match and 18 <= int(match[2]) <= 120:
-            yield match[1], dates.pop(), match[3], published, TRAVIS
+        if match:
+            name, _ = adult_booking({"name": match[1], "age": int(match[2])}, [])
+            if name:
+                yield name, dates.pop(), match[3], published, TRAVIS
 
 
 def read_austin_release(soup, published):
@@ -78,8 +81,9 @@ def read_austin_release(soup, published):
     if not first or {first[2], first[3]} != {surnames[warrant[1]], surnames[warrant[2]]}:
         return
     for person in (warrant[1], warrant[2]):
-        if 18 <= subjects[person] <= 120 and list(surnames.values()).count(surnames[person]) == 1:
-            yield person, first[1], warrant[3], published, "United States Marshals Service Lone Star Fugitive Task Force"
+        name, _ = adult_booking({"name": person, "age": subjects[person]}, [])
+        if name and list(surnames.values()).count(surnames[person]) == 1:
+            yield name, first[1], warrant[3], published, "United States Marshals Service Lone Star Fugitive Task Force"
 
 
 def read_page(url):

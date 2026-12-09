@@ -1,7 +1,9 @@
-"""Match reviewed official booking evidence to a specific bulletin report."""
+"""Match reviewed official adulthood evidence to a specific bulletin arrest."""
 
 from collections import defaultdict
 from urllib.parse import urlsplit
+
+EVIDENCE_TYPES = {"booking_verification", "adult_verification"}
 
 
 def public_https(url):
@@ -21,7 +23,7 @@ def normalized_name(name):
 def booking_index(records):
     evidence = defaultdict(list)
     for row in records:
-        if row.get("record_type") != "booking_verification" or row.get("reviewed") is not True:
+        if row.get("record_type") not in EVIDENCE_TYPES or row.get("reviewed") is not True:
             continue
         bulletin, report = row.get("bulletin_url"), row.get("report_number")
         if public_https(bulletin) and isinstance(report, str):
@@ -29,19 +31,28 @@ def booking_index(records):
     return evidence
 
 
+def confirms_adulthood(row):
+    if row.get("record_type") == "adult_verification":
+        age = row.get("age_at_arrest")
+        return (type(age) is int and 18 <= age <= 120 if age is not None
+                else row.get("adult_at_arrest_confirmed") is True)
+    age = row.get("age_at_booking")
+    return type(age) is int and 18 <= age <= 120
+
+
 def verified_booking(rows, name):
     # Conflicting reviewed records require resolution before any identity is published.
     if len(rows) != 1 or not name:
         return None
     row = rows[0]
-    official_name, age = row.get("arrested_name"), row.get("age_at_booking")
+    official_name = row.get("arrested_name")
     if not (
         row.get("rejected") is not True
         and row.get("source_authorized") is True
         and row.get("name_public") is True
         and row.get("arrest_verified") is True
         and public_https(row.get("source_url"))
-        and type(age) is int and 18 <= age <= 120
+        and confirms_adulthood(row)
         and isinstance(official_name, str)
         and normalized_name(official_name) == normalized_name(name)
     ):

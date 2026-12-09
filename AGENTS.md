@@ -30,3 +30,13 @@ article caption and RSS description must visibly include the exact label
 “AI-GENERATED PLACEHOLDER • NOT AN ACTUAL MUGSHOT.” Authorized official
 booking photos take precedence. Keep the artwork independent of the
 publication masthead so it can be used in other regions and counties.
+
+# Arrest records
+
+County and municipal adapters should normalize explicit arrest fields with
+`read_arrest_fields` when the source uses bulletin-style roles and use
+`adult_booking` to verify a named subject before public release. Treat
+incident, unnamed arrest and named arrest as different source states.
+A photo depends on separate authorization. Keep identity candidates and
+unverified names in private review, including every candidate when a
+single report lists multiple arrests.
