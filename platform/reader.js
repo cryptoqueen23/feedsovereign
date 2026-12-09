@@ -4,7 +4,7 @@ export function reader(account) {
 <style>body{font:1rem/1.5 system-ui;margin:auto;max-width:48rem;padding:1rem;color:#182436}button,a,input{font:inherit}button{min-height:44px}article{border-bottom:1px solid #aab5c3;padding:1rem 0}a{color:#00487f}:focus-visible{outline:3px solid #005ba8;outline-offset:3px}</style>
 <main><h1>FeedSovereign Reader</h1><p>FeedSovereign by Phoenix Tech</p>
 <nav><a href="/reader">Public reader</a> · <a href="/account/reader">Subscriber sign-in</a> · <a href="${account ? '/account/feed.xml' : '/feeds/platform.xml'}">RSS feed</a></nav>
-${account ? '<p>Test subscriptions only</p><button data-tier="professional">Test Professional · $19.99/month</button> <button data-tier="premium">Test Premium · $4.99/month</button>' : ''}
+${account ? '<p>PayPal Sandbox subscriptions only</p><button data-tier="professional">Test Professional · $19.99/month</button> <button data-tier="premium">Test Premium · $4.99/month</button>' : ''}
 <p role="status" id="status"></p><label>Search <input id="search" type="search"></label><div id="articles"></div></main>
 <script>
 const articles = document.querySelector('#articles');

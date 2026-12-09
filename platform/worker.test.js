@@ -7,7 +7,7 @@ import { identity, route, runCollection } from './worker.js';
 
 function database() {
   const sqlite = new DatabaseSync(':memory:');
-  for (const file of ['0001_collection.sql', '0002_bridge_and_entitlements.sql']) {
+  for (const file of ['0001_collection.sql', '0002_bridge_and_entitlements.sql', '0003_paypal_checkout.sql']) {
     sqlite.exec(readFileSync(new URL('./migrations/' + file, import.meta.url), 'utf8'));
   }
   const db = {
@@ -147,34 +147,58 @@ test('signed Python-compatible snapshots stay private and cannot be replaced by 
   assert.equal((await route(request('/admin/data'), env, async () => ({ role: 'reader' }))).status, 403);
 });
 
-test('checkout rejects live credentials and only accepts the signed-in reader’s completed test session', async () => {
+test('PayPal Sandbox verifies the approved plan, owner and first payment before granting access', async () => {
   const { billing } = await import('./billing.js');
-  const env = { DB: database(), STRIPE_TEST_SECRET: 'sk_live_notallowed', STRIPE_PRO_TEST_PRICE: 'price_Pro' };
+  const env = { DB: database(), PAYPAL_PRO_SANDBOX_PLAN: 'P-PRO' };
   const actor = { role: 'reader', tier: 'free', email: 'reader@example.org' };
   const checkout = request('/account/billing/test-checkout', { tier: 'professional' });
   assert.equal((await billing(checkout.clone(), env, actor)).status, 503);
-  env.STRIPE_TEST_SECRET = 'sk_test_mock';
-  const calls = [];
-  const fakeStripe = async (url, options) => {
-    calls.push([url, options]);
-    if (url.endsWith('price_Pro')) return Response.json({
-      livemode:false, active:true, currency:'usd', unit_amount:1999, recurring:{interval:'month',interval_count:1},
+  env.PAYPAL_SANDBOX_CLIENT_ID = 'mock-client';
+  env.PAYPAL_SANDBOX_SECRET = 'mock-secret';
+  let create;
+  let status = 'ACTIVE';
+  let paid = '19.99';
+  let planAmount = '19.99';
+  let approvalOrigin = 'https://www.sandbox.paypal.com';
+  const sandbox = async (address, options) => {
+    const url = new URL(address);
+    assert.equal(url.origin, 'https://api-m.sandbox.paypal.com');
+    assert.equal(options.redirect, 'error');
+    if (url.pathname.endsWith('/token')) return Response.json({ access_token: 'mock' });
+    if (url.pathname.endsWith('/P-PRO')) return Response.json({
+      status: 'ACTIVE', billing_cycles: [{ tenure_type: 'REGULAR', total_cycles: 0,
+        frequency: { interval_unit: 'MONTH', interval_count: 1 },
+        pricing_scheme: { fixed_price: { currency_code: 'USD', value: planAmount } } }],
     });
-    return Response.json({ livemode:false, url:'https://checkout.stripe.com/c/pay/example' });
+    if (url.pathname.endsWith('/subscriptions')) {
+      create = JSON.parse(options.body);
+      return Response.json({ id: 'I-TEST', links: [{ rel: 'approve', href: approvalOrigin + '/checkout' }] });
+    }
+    assert.equal(url.pathname, '/v1/billing/subscriptions/I-TEST');
+    return Response.json({ id: 'I-TEST', custom_id: create.custom_id, status, plan_id: 'P-PRO', quantity: '1',
+      billing_info: { last_payment: { amount: { currency_code: 'USD', value: paid }, time: new Date(Date.now()-60000).toISOString() },
+        next_billing_time: new Date(Date.now()+86400000).toISOString() } });
   };
-  assert.equal((await billing(checkout.clone(), env, actor, fakeStripe)).status, 200);
-  assert.equal(calls[1][1].body.get('line_items[0][price]'), 'price_Pro');
-  const end = Math.floor(Date.now() / 1000) + 86400;
-  const confirmation = request('/account/billing/test-confirm', { session:'cs_test_Example' });
-  const confirmationResponse = email => async () => Response.json({
-    livemode:false, client_reference_id:email, mode:'subscription', status:'complete', payment_status:'paid',
-    subscription:{livemode:false,status:'active',items:{data:[{quantity:1,current_period_end:end,price:{id:'price_Pro'}}]}},
-  });
-  assert.equal((await billing(confirmation.clone(), env, actor, confirmationResponse('other@example.org'))).status, 403);
-  assert.equal((await billing(confirmation.clone(), env, actor, confirmationResponse(actor.email))).status, 200);
+  planAmount = '4.99';
+  assert.equal((await billing(checkout.clone(), env, actor, sandbox)).status, 503);
+  planAmount = '19.99';
+  approvalOrigin = 'https://www.paypal.com';
+  assert.equal((await billing(checkout.clone(), env, actor, sandbox)).status, 503);
+  approvalOrigin = 'https://www.sandbox.paypal.com';
+  assert.equal((await billing(checkout.clone(), env, actor, sandbox)).status, 200);
+  const session = new URL(create.application_context.return_url).searchParams.get('checkout');
+  const confirmation = request('/account/billing/test-confirm', { session });
+  assert.equal((await billing(confirmation.clone(), env, { ...actor, email: 'other@example.org' }, sandbox)).status, 403);
+  status = 'APPROVAL_PENDING';
+  assert.equal((await billing(confirmation.clone(), env, actor, sandbox)).status, 403);
+  status = 'ACTIVE';
+  paid = '4.99';
+  assert.equal((await billing(confirmation.clone(), env, actor, sandbox)).status, 403);
+  paid = '19.99';
+  assert.equal((await billing(confirmation.clone(), env, actor, sandbox)).status, 200);
   assert.equal((await env.DB.prepare('SELECT tier FROM subscriptions WHERE email = ?').bind(actor.email).first()).tier, 'professional');
   await env.DB.prepare('DELETE FROM subscriptions WHERE email = ?').bind(actor.email).run();
-  await billing(confirmation.clone(), env, actor, confirmationResponse(actor.email));
+  assert.equal((await billing(confirmation.clone(), env, actor, sandbox)).status, 409);
   assert.equal(await env.DB.prepare('SELECT tier FROM subscriptions WHERE email = ?').bind(actor.email).first(), undefined);
 });
 
