@@ -12,7 +12,8 @@ from bs4 import BeautifulSoup
 import requests
 
 from arrest_records import adult_booking
-from regional_sources import AUSTIN, AUSTIN_NEWS
+from newsroom_claims import case_number, explicit_claims
+from regional_sources import AUSTIN, AUSTIN_NEWS, KILLEEN, KILLEEN_RSS
 
 TRAVIS = "Travis County Sheriff's Office"
 TRAVIS_HOME = "https://www.tcsheriff.org"
@@ -125,40 +126,96 @@ def extract_candidate(candidate):
     url, published, agency, location = candidate
     try:
         soup = read_page(url)
-        records = read_austin_release(soup, published) if agency == AUSTIN else read_travis_release(soup)
-        return candidate, list(records)
+        if agency == AUSTIN:
+            records = read_austin_release(soup, published)
+        elif agency == TRAVIS:
+            records = read_travis_release(soup)
+        else:
+            records = []
+        body = soup.select_one("article .coh-wysiwyg, main [itemprop=articleBody], article .entry-content")
+        text = " ".join(body.stripped_strings) if body else ""
+        paragraphs = [p.get_text(" ", strip=True) for p in body.select("p")] if body else []
+        return candidate, list(records), case_number(text), list(explicit_claims(paragraphs))
     except (requests.RequestException, ValueError) as exc:
         print(f"{agency} arrest release unavailable:", type(exc).__name__)
-        return candidate, []
+        return candidate, [], None, []
 
 
-def official_release_arrests(now, news):
+def official_release_arrests(now, news, *, bookings=None, editorial=None):
+    bookings = bookings or {}
     candidates = [
-        (row["url"], row["published_at"], AUSTIN, "Austin")
+        (row["url"], row["published_at"], agency, city)
         for row in news
-        if urlsplit(row["url"]).netloc == urlsplit(AUSTIN_NEWS).netloc
-        and row.get("publication_topic") == "reported arrest"
+        for agency, city, origin in ((AUSTIN, "Austin", AUSTIN_NEWS), (KILLEEN, "Killeen", KILLEEN_RSS))
+        if urlsplit(row["url"]).netloc == urlsplit(origin).netloc
+        and row.get("publication_topic") in {"reported arrest", "reported charges"}
     ][:5]
     candidates.extend(travis_candidates(now))
     with ThreadPoolExecutor(max_workers=4) as pool:
-        for (url, _, agency, location), arrests in pool.map(extract_candidate, candidates):
+        for (url, released, agency, location), arrests, report, claims in pool.map(extract_candidate, candidates):
+            index = {(name.casefold(), day, charge.casefold()) for name, day, charge, _, _ in arrests}
+            release_date = released or (arrests[0][3] if arrests else None)
+            for claim in claims:
+                if not release_date or not now - timedelta(days=14) <= release_date <= now:
+                    continue
+                try:
+                    arrest_day = datetime.strptime(claim.date, "%B %d, %Y").date()
+                except ValueError:
+                    continue
+                if arrest_day > release_date.date():
+                    continue
+                key = (claim.name.casefold(), claim.date, claim.charge.casefold())
+                if key in index:
+                    continue
+                evidence = bookings.get((url, report), []) if report else []
+                name, _ = adult_booking({"name": claim.name, "age": claim.age}, evidence)
+                if name:
+                    arrests.append((name, claim.date, claim.charge, release_date, agency))
+                    index.add(key)
+                else:
+                    # The newsroom item already has its own permanent public identifier.
+                    for item in news:
+                        if item["url"] == url:
+                            item["arrest_confirmed"] = True
+                            item["summary"] = (
+                                f"{agency} reported an arrest on {claim.date}. "
+                                f"Reported charge: {claim.charge}. "
+                                + (f"Police report {report}. " if report else "")
+                                + "A person charged with a crime is presumed innocent unless proven guilty."
+                            )
+                    if editorial is not None:
+                        identifier = sha256((url + "#adult-" + sha256(claim.name.casefold().encode()).hexdigest()[:16]).encode()).hexdigest()[:24]
+                        editorial.append(dict(
+                            agency=agency, bulletin_url=url, report_number=report or "Not supplied",
+                            bulletin_date=release_date.date().isoformat(), listed_time=None,
+                            candidates=[dict(name=claim.name, age=claim.age, charge_line=claim.charge,
+                                             name_disclosure="Explicitly disclosed by police",
+                                             adulthood="Unknown" if claim.age is None else "Not verified as adult",
+                                             photo_status="No authorized photo available for publication")],
+                            verified=False, photo=False, duplicate=False, article_id=identifier,
+                            name_status="The official release does not establish adulthood.",
+                        ))
+            seen = set()
             for name, arrest_date, charge, published, arresting in arrests:
                 try:
                     date = datetime.strptime(arrest_date, "%B %d, %Y").date()
                 except ValueError:
                     continue
-                if not now - timedelta(days=14) <= published <= now or date > published.date():
+                if not now - timedelta(days=14) <= published <= now or date > published.date() or name.casefold() in seen:
                     continue
+                seen.add(name.casefold())
                 # A release can describe multiple people. Keep one article key per person.
                 identifier = sha256(name.casefold().encode()).hexdigest()[:16]
                 yield dict(
                     title=f"{location} | Arrest reported: {name}", url=url,
                     guid=url + "#adult-" + identifier,
                     summary=f"{agency} reported that {name} was arrested on {arrest_date} "
-                            f"and faces a reported charge of {charge}. "
-                            "A person charged with a crime is presumed innocent unless proven guilty.",
+                            f"and faces a reported charge of {charge}."
+                            + (f" Police report {report}. " if report else " ")
+                            + "A person charged with a crime is presumed innocent unless proven guilty.",
                     date=format_datetime(published), image=None, agency=agency, official_release=url,
-                    category="Verified arrests", reviewed_arrest=True, arrest_article=True,
+                    category="Verified arrests", reviewed_arrest=True, arrest_article=True, arrested_name=name,
                     details=[("Arrest date", arrest_date), ("Reported charges", charge),
-                             ("Arresting agency", arresting), ("Location", location)],
+                             ("Arresting agency", arresting), ("Location", location)]
+                            + ([("Police report", report)] if report else []),
                 )

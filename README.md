@@ -245,3 +245,12 @@ adult arrest independently of the public-data API. Embedded news images
 still require an official identity match and explicit reuse permission.
 The Austin Police Public Information Office and release checked for this
 integration did not document that permission.
+
+The public reader uses RSS item categories to classify arrests even in
+a mixed regional or county feed. Austin, Killeen and Travis newsroom readers
+accept explicit dated custody and linked charge statements. A release
+with an official case number keeps that number in the RSS and article.
+If an explicit arrest lacks adult evidence, the newsroom item retains its
+existing link and can carry the date, reported charge and case number
+without publishing the unverified name. Editors can attach authoritative
+adult evidence to the exact newsroom URL and report number in private review.

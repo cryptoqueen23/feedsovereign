@@ -6,7 +6,9 @@ import unittest
 from bs4 import BeautifulSoup
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from release_arrests import read_austin_release, read_travis_release
+from release_arrests import read_austin_release, read_travis_release, official_release_arrests
+from newsroom_claims import NewsroomClaim, case_number, explicit_claims
+from unittest.mock import patch
 
 PUBLISHED = datetime(2026, 12, 3, tzinfo=timezone.utc)
 AUSTIN = """<article><div class="coh-wysiwyg">
@@ -37,3 +39,53 @@ class OfficialReleaseTests(unittest.TestCase):
         self.assertEqual(record[:3], ("Jordan Sample", "November 27, 2026", "Murder"))
         for modified in (TRAVIS.replace("22,", "17,"), TRAVIS.replace("November 27, 2026", "recently")):
             self.assertEqual(list(read_travis_release(BeautifulSoup(modified, "html.parser"))), [])
+
+    def test_dated_police_update_enriches_rss_without_unverified_identity(self):
+        release = (
+            "UPDATE: On December 1, 2026, Austin Police (APD) officers arrested "
+            "Jordan Soto-Sample without incident. Soto-Sample was charged with Attempted Burglary "
+            "and transported to the county jail. ORIGINAL RELEASE: Case: 26-3050287"
+        )
+        claim, = explicit_claims([release])
+        self.assertEqual(claim, NewsroomClaim("Jordan Soto-Sample", None, "December 1, 2026", "Attempted Burglary"))
+        report = case_number(release)
+        self.assertEqual(report, "26-3050287")
+        url = "https://www.austintexas.gov/police/news/example"
+        candidate = (url, PUBLISHED, "Austin Police Department", "Austin")
+        news = [dict(url=url, published_at=PUBLISHED, publication_topic="reported arrest")]
+        editorial = []
+        now = datetime(2026, 12, 8, tzinfo=timezone.utc)
+        with patch("release_arrests.travis_candidates", return_value=[]), patch(
+            "release_arrests.extract_candidate", return_value=(candidate, [], report, [claim])
+        ):
+            self.assertEqual(list(official_release_arrests(now, news, editorial=editorial)), [])
+            self.assertIn(report, news[0]["summary"])
+            self.assertIn("Attempted Burglary", news[0]["summary"])
+            self.assertNotIn("Jordan", news[0]["summary"])
+            self.assertEqual(editorial[0]["candidates"][0]["name"], "Jordan Soto-Sample")
+            evidence = dict(arrested_name=claim.name, age_at_booking=28,
+                            source_authorized=True, name_public=True, arrest_verified=True,
+                            source_url="https://example.org/official-record")
+            published, = official_release_arrests(now, news, bookings={(url, report): [evidence]})
+            self.assertIn("Jordan Soto-Sample", published["title"])
+            self.assertIn(("Police report", report), published["details"])
+
+    def test_name_first_arrest_and_unrelated_charge_subject(self):
+        record, = explicit_claims([
+            "Jordan Sample (22) was arrested on December 1, 2026 and charged with Burglary."
+        ])
+        self.assertEqual(record.age, 22)
+        result = explicit_claims([
+            "On December 1, 2026, deputies arrested Jordan Sample without incident. "
+            "Unrelated was charged with Burglary.",
+            "On December 1, 2026, deputies identified Jordan Sample as a suspect."
+        ])
+        self.assertEqual(list(result), [])
+
+    def test_warrant_only_is_not_custody_and_dated_warrant_followup_is(self):
+        warrant = "An Arrest Warrant for Murder was issued on 47-Year-Old Jordan Alex Sample."
+        self.assertEqual(list(explicit_claims([warrant])), [])
+        followup = " On May 14th, 2026 Sample was located in another county and placed under arrest by deputies."
+        record, = explicit_claims([warrant + followup])
+        self.assertEqual(record, NewsroomClaim("Jordan Alex Sample", 47, "May 14, 2026", "Murder"))
+        self.assertEqual(list(explicit_claims([warrant + followup.replace(" Sample ", " Unrelated ")])), [])
