@@ -1,17 +1,18 @@
 <?xml version='1.0' encoding='utf-8'?>
-<rss xmlns:media="http://search.yahoo.com/mrss/" version="2.0">
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss/" version="2.0">
   <channel>
     <title>Central Texas Police Blotters</title>
     <link>https://cryptoqueen23.github.io/feedsovereign/incidents/</link>
     <description>Source-attributed updates from Central Texas Police Blotters</description>
     <language>en-us</language>
-    <lastBuildDate>Wed, 09 Dec 2026 18:29:58 +0000</lastBuildDate>
+    <lastBuildDate>Wed, 09 Dec 2026 18:49:14 +0000</lastBuildDate>
     <item>
       <title>Copperas Cove | Reported identity-related fraud</title>
       <link>https://cryptoqueen23.github.io/feedsovereign/incidents/772e8485bf631795c2d770e1.html</link>
       <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/772e8485bf631795c2d770e1.html</guid>
       <description>Copperas Cove Police Department reported identity-related fraud in its December 08, 2026 daily bulletin (report 26-3970). A person charged with a crime is presumed innocent unless proven guilty.</description>
       <pubDate>Tue, 08 Dec 2026 00:00:00 +0000</pubDate>
+      <dc:source>https://www.copperascovetx.gov/DocumentCenter/View/7381/December-08-2026-PDF</dc:source>
       <category>Police blotters</category>
     </item>
     <item>
@@ -20,6 +21,7 @@
       <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/0d18f20df1f85ac61477c9fc.html</guid>
       <description>Copperas Cove Police Department reported assault in its December 08, 2026 daily bulletin (report 26-3973). A person charged with a crime is presumed innocent unless proven guilty.</description>
       <pubDate>Tue, 08 Dec 2026 00:00:00 +0000</pubDate>
+      <dc:source>https://www.copperascovetx.gov/DocumentCenter/View/7381/December-08-2026-PDF</dc:source>
       <category>Police blotters</category>
     </item>
     <item>
@@ -28,6 +30,7 @@
       <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/b6627bc3e1fa85464c046504.html</guid>
       <description>Copperas Cove Police Department reported theft in its December 07, 2026 daily bulletin (report 26-3955). A person charged with a crime is presumed innocent unless proven guilty.</description>
       <pubDate>Mon, 07 Dec 2026 00:00:00 +0000</pubDate>
+      <dc:source>https://www.copperascovetx.gov/DocumentCenter/View/7380/December-07-2026-PDF</dc:source>
       <category>Police blotters</category>
     </item>
     <item>
@@ -36,6 +39,7 @@
       <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/fea4c834d359973676b90bf0.html</guid>
       <description>AI-GENERATED PLACEHOLDER • NOT AN ACTUAL MUGSHOT. Bulletin arrest reason: Arrest warrant for harassment. Copperas Cove Police Department reported harassment in its December 07, 2026 daily bulletin (report 26-3686). A person charged with a crime is presumed innocent unless proven guilty.</description>
       <pubDate>Mon, 07 Dec 2026 00:00:00 +0000</pubDate>
+      <dc:source>https://www.copperascovetx.gov/DocumentCenter/View/7380/December-07-2026-PDF</dc:source>
       <category>Police blotters</category>
       <category>Arrest report</category>
       <media:content url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-placeholders/neutral-01-c3905f776ddc.jpg" medium="image" type="image/jpeg" fileSize="72811" />
@@ -47,6 +51,7 @@
       <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/56515e35a64038fa51322681.html</guid>
       <description>Copperas Cove Police Department reported protective order violation in its December 07, 2026 daily bulletin (report 26-3956). A person charged with a crime is presumed innocent unless proven guilty.</description>
       <pubDate>Mon, 07 Dec 2026 00:00:00 +0000</pubDate>
+      <dc:source>https://www.copperascovetx.gov/DocumentCenter/View/7380/December-07-2026-PDF</dc:source>
       <category>Police blotters</category>
     </item>
     <item>
@@ -55,6 +60,7 @@
       <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/1117bf50058a1961d92d140b.html</guid>
       <description>Copperas Cove Police Department reported theft in its December 07, 2026 daily bulletin (report 26-3957). A person charged with a crime is presumed innocent unless proven guilty.</description>
       <pubDate>Mon, 07 Dec 2026 00:00:00 +0000</pubDate>
+      <dc:source>https://www.copperascovetx.gov/DocumentCenter/View/7380/December-07-2026-PDF</dc:source>
       <category>Police blotters</category>
     </item>
     <item>
@@ -63,6 +69,7 @@
       <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/bf065816c8ac535372b218d2.html</guid>
       <description>Copperas Cove Police Department reported property damage in its December 07, 2026 daily bulletin (report 26-3959). A person charged with a crime is presumed innocent unless proven guilty.</description>
       <pubDate>Mon, 07 Dec 2026 00:00:00 +0000</pubDate>
+      <dc:source>https://www.copperascovetx.gov/DocumentCenter/View/7380/December-07-2026-PDF</dc:source>
       <category>Police blotters</category>
     </item>
     <item>
@@ -71,6 +78,7 @@
       <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/955e585a90bff494fd28e180.html</guid>
       <description>Copperas Cove Police Department reported assault in its December 07, 2026 daily bulletin (report 26-3960). A person charged with a crime is presumed innocent unless proven guilty.</description>
       <pubDate>Mon, 07 Dec 2026 00:00:00 +0000</pubDate>
+      <dc:source>https://www.copperascovetx.gov/DocumentCenter/View/7380/December-07-2026-PDF</dc:source>
       <category>Police blotters</category>
     </item>
     <item>
@@ -79,6 +87,7 @@
       <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/63eb7220b0a7db5062ef7369.html</guid>
       <description>Copperas Cove Police Department reported identity-related fraud in its December 07, 2026 daily bulletin (report 26-3961). A person charged with a crime is presumed innocent unless proven guilty.</description>
       <pubDate>Mon, 07 Dec 2026 00:00:00 +0000</pubDate>
+      <dc:source>https://www.copperascovetx.gov/DocumentCenter/View/7380/December-07-2026-PDF</dc:source>
       <category>Police blotters</category>
     </item>
     <item>
@@ -87,6 +96,7 @@
       <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/6e14c53d2d45eb04409798d8.html</guid>
       <description>AI-GENERATED PLACEHOLDER • NOT AN ACTUAL MUGSHOT. Bulletin arrest reason: Driving while intoxicated (BAC ≥ 0.15). Copperas Cove Police Department reported driving while intoxicated in its December 07, 2026 daily bulletin (report 26-3963). A person charged with a crime is presumed innocent unless proven guilty.</description>
       <pubDate>Mon, 07 Dec 2026 00:00:00 +0000</pubDate>
+      <dc:source>https://www.copperascovetx.gov/DocumentCenter/View/7380/December-07-2026-PDF</dc:source>
       <category>Police blotters</category>
       <category>Arrest report</category>
       <media:content url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-placeholders/dwi-02-61398a6a3e09.jpg" medium="image" type="image/jpeg" fileSize="82038" />
@@ -98,6 +108,7 @@
       <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/afb9fe6cb3d60315d7a1b69d.html</guid>
       <description>Copperas Cove Police Department reported traffic collision in its December 07, 2026 daily bulletin (report 26-3964). A person charged with a crime is presumed innocent unless proven guilty.</description>
       <pubDate>Mon, 07 Dec 2026 00:00:00 +0000</pubDate>
+      <dc:source>https://www.copperascovetx.gov/DocumentCenter/View/7380/December-07-2026-PDF</dc:source>
       <category>Police blotters</category>
     </item>
     <item>
@@ -106,6 +117,7 @@
       <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/50b2494137b6a4031e61a160.html</guid>
       <description>Copperas Cove Police Department reported theft in its December 07, 2026 daily bulletin (report 26-3965). A person charged with a crime is presumed innocent unless proven guilty.</description>
       <pubDate>Mon, 07 Dec 2026 00:00:00 +0000</pubDate>
+      <dc:source>https://www.copperascovetx.gov/DocumentCenter/View/7380/December-07-2026-PDF</dc:source>
       <category>Police blotters</category>
     </item>
     <item>
@@ -114,6 +126,7 @@
       <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/3c5362302479d79fa1abea0c.html</guid>
       <description>AI-GENERATED PLACEHOLDER • NOT AN ACTUAL MUGSHOT. Bulletin arrest reason: Assault. Copperas Cove Police Department reported assault in its December 06, 2026 daily bulletin (report 26-3950). A person charged with a crime is presumed innocent unless proven guilty.</description>
       <pubDate>Sun, 06 Dec 2026 00:00:00 +0000</pubDate>
+      <dc:source>https://www.copperascovetx.gov/DocumentCenter/View/7372/December-06-2026-PDF</dc:source>
       <category>Police blotters</category>
       <category>Arrest report</category>
       <media:content url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-placeholders/neutral-01-c3905f776ddc.jpg" medium="image" type="image/jpeg" fileSize="72811" />
