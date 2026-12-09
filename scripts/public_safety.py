@@ -17,7 +17,7 @@ from bs4 import BeautifulSoup
 
 from arrest_records import adult_booking, read_arrest_fields
 from booking_photos import image_markup, photo_reference, prepare_photos, retire_photos
-from booking_verification import booking_index, normalized_name
+from booking_verification import EVIDENCE_TYPES, booking_index, confirms_adulthood, normalized_name
 from placeholders import DISCLOSURE, PlaceholderLibrary
 from publication import PUBLICATION, county_entries, county_slug
 from release_arrests import official_release_arrests
@@ -82,8 +82,7 @@ def name_review_status(candidates, evidence, arrested_name):
     name = row.get("arrested_name")
     if not isinstance(name, str) or normalized_name(name) != normalized_name(candidates[0]["name"]):
         return "Reviewed name does not match the bulletin."
-    age = row.get("age_at_booking")
-    if type(age) is not int or not 18 <= age <= 120:
+    if not confirms_adulthood(row):
         return "Reviewed evidence does not confirm adulthood."
     return "Reviewed evidence lacks a valid official source citation."
 
@@ -158,8 +157,16 @@ def parse_incidents(raw, url, date, bookings=None, editorial=None):
             editorial.append(dict(
                 agency=COPPERAS, bulletin_url=url, report_number=report,
                 bulletin_date=date.date().isoformat(), listed_time=listed_time,
-                candidates=candidates, verified=bool(arrested_name), photo=bool(photo),
-                arrest_count=len(arrests),
+                candidates=[
+                    dict(
+                        candidate, name_disclosure="Explicitly disclosed by police",
+                        adulthood="Confirmed" if name else "Unknown",
+                        photo_status="Authorized reference on file" if len(arrests) == 1 and photo
+                                     else "No authorized photo available for publication",
+                    )
+                    for candidate, (name, _) in zip(candidates, verified_people)
+                ],
+                verified=bool(arrested_name), photo=bool(photo), arrest_count=len(arrests),
                 name_status=name_review_status(candidates, evidence, arrested_name),
                 duplicate=len(evidence) > 1 or len(candidates) > 1,
                 article_id=hashlib.sha256(f"{url}#report-{report}".encode()).hexdigest()[:24],
@@ -196,6 +203,8 @@ def parse_incidents(raw, url, date, bookings=None, editorial=None):
                 urlsplit(booking["source_url"]).hostname, booking["booking_number"], normalized_name(arrested_name)
             ) if photo else None,
             booking_source=booking["source_url"] if booking else None,
+            booking_source_label="Official adulthood evidence" if booking and booking.get("record_type") == "adult_verification"
+                                 else "Official booking record",
             details=details,
             bulletin_source=url,
         ))
@@ -254,7 +263,7 @@ def build_public_safety(directory, rss, *, category_health=None):
     items = {}
     now = datetime.now(timezone.utc)
     for row in records:
-        if (row.get("record_type") == "booking_verification"
+        if (row.get("record_type") in EVIDENCE_TYPES
                 or row.get("county") not in PUBLICATION["county_feeds"] or row.get("reviewed") is not True):
             continue
         named_arrest = (row.get("record_type") == "arrest" and row.get("adult_verified") is True and row.get("name_verified") is True and isinstance(row.get("arrested_name"), str) and bool(row["arrested_name"].strip()))
@@ -389,7 +398,8 @@ def build_public_safety(directory, rss, *, category_health=None):
         booking_link = ""
         if item.get("booking_source"):
             source = html.escape(item["booking_source"], quote=True)
-            booking_link = f' <a href="{source}">Official booking record</a>.'
+            label = html.escape(item["booking_source_label"])
+            booking_link = f' <a href="{source}">{label}</a>.'
         if "Police daily bulletin:" in item["title"]:
             item["summary"] = "Daily police activity overview. Individual incident summaries are available in this feed. Reports and allegations do not establish guilt."
             description = html.escape(item["summary"])

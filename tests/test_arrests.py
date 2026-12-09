@@ -58,6 +58,28 @@ class ArrestTests(unittest.TestCase):
         self.assertNotIn("Taylor Sample", item["title"])
         self.assertIsNone(item["photo_reference"])
 
+    def test_authoritative_adulthood_evidence_does_not_require_a_booking(self):
+        record = dict(
+            EVIDENCE, record_type="adult_verification", age_at_booking=None,
+            adult_at_arrest_confirmed=True, source_url="https://example.org/official-case-record",
+            booking_number=None, photo_url=None,
+        )
+        review = []
+        article, = parse_incidents(RAW, URL, DAY, booking_index([record]), review)
+        self.assertIn("Jordan Example", article["title"])
+        self.assertIsNone(article["photo_reference"])
+        self.assertEqual(article["booking_source_label"], "Official adulthood evidence")
+        candidate, = review[0]["candidates"]
+        self.assertEqual(candidate["name_disclosure"], "Explicitly disclosed by police")
+        self.assertEqual(candidate["adulthood"], "Confirmed")
+        self.assertIn("No authorized photo", candidate["photo_status"])
+        for changed in (
+            dict(record, adult_at_arrest_confirmed=False), dict(record, age_at_arrest=17),
+            dict(record, arrested_name="Avery Example"),
+        ):
+            item, = parse_incidents(RAW, URL, DAY, booking_index([changed]))
+            self.assertNotIn("Jordan Example", item["title"])
+
     def test_photo_requires_separate_permission(self):
         evidence = [dict(EVIDENCE, photo_reuse_permitted=False)]
         item, = parse_incidents(RAW, URL, DAY, booking_index(evidence))

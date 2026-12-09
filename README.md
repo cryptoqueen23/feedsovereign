@@ -204,3 +204,26 @@ A report with several named arrests keeps one article and RSS identifier.
 Each adult can be approved separately in private review by entering the
 matching full name. A multi-arrest article uses a labeled illustration
 instead of associating a single booking photo with the whole report.
+
+#### Copperas Cove name disclosure and adulthood
+
+The December 7, 2026 bulletin explicitly identifies an arrestee in report
+26-3686 but does not state an age. The official
+[Daily Bulletin index](https://www.copperascovetx.gov/458/Daily-Bulletin)
+and [Records Section](https://www.copperascovetx.gov/511/Records-Section)
+do not state that everyone named in a bulletin is at least 18. Texas Family
+Code [§58.008](https://statutes.capitol.texas.gov/Docs/FA/htm/FA.58.htm#58.008)
+governs confidentiality of qualifying juvenile law-enforcement records.
+That rule does not establish the age of a named person in this bulletin.
+FeedSovereign therefore retains the name in private review without inferring
+adulthood from disclosure.
+
+Private review shows police disclosure, verified adulthood, and approved
+photo evidence separately for each candidate. For an authoritative public
+case record or police release other than a booking record, use
+`record_type: "adult_verification"`. Review the official citation and exact
+report and name match. Enter either `age_at_arrest` or
+`adult_at_arrest_confirmed: true` if the source explicitly identifies the
+person as an adult at the time of arrest. Booking numbers and photos remain
+optional for name publication. An approved photo still requires an official
+booking identifier, matching photo identifier, and republication permission.
