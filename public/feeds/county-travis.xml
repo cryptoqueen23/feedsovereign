@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<rss xmlns:media="http://search.yahoo.com/mrss/" version="2.0">
+  <channel>
+    <title>Travis County Public Safety</title>
+    <link>https://cryptoqueen23.github.io/feedsovereign/incidents/</link>
+    <description>Public safety reporting for Travis County. Includes agencies serving the county when an incident’s county is unspecified.</description>
+    <language>en-us</language>
+    <lastBuildDate>Wed, 09 Dec 2026 00:10:09 +0000</lastBuildDate>
+    <item>
+      <title>Travis County | Arrest reported: Iker Santiago Villanueva Soto</title>
+      <link>https://cryptoqueen23.github.io/feedsovereign/incidents/1f672d779d0d825434fac83c.html</link>
+      <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/1f672d779d0d825434fac83c.html</guid>
+      <description>AI-GENERATED PLACEHOLDER • NOT AN ACTUAL MUGSHOT. Officially reported arrest: Iker Santiago Villanueva Soto. The Travis County Sheriff's Office reported an arrest in its Wells Branch homicide investigation on November 27, 2026, and reported a murder charge. Arrests and allegations are not convictions.</description>
+      <pubDate>Sat, 28 Nov 2026 00:00:00 -0600</pubDate>
+      <category>Verified arrests</category>
+      <media:content url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-placeholders/neutral-03-005461750044.jpg" medium="image" type="image/jpeg" fileSize="71288" />
+      <enclosure url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-placeholders/neutral-03-005461750044.jpg" type="image/jpeg" length="71288" />
+    </item>
+  </channel>
+</rss>

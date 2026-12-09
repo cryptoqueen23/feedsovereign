@@ -1,0 +1,30 @@
+<?xml version='1.0' encoding='utf-8'?>
+<rss xmlns:media="http://search.yahoo.com/mrss/" version="2.0">
+  <channel>
+    <title>Central Texas Verified Arrests</title>
+    <link>https://cryptoqueen23.github.io/feedsovereign/incidents/</link>
+    <description>Source-attributed updates from Central Texas Verified Arrests</description>
+    <language>en-us</language>
+    <lastBuildDate>Wed, 09 Dec 2026 00:10:09 +0000</lastBuildDate>
+    <item>
+      <title>Austin | Arrest reported: Thomas Jones</title>
+      <link>https://cryptoqueen23.github.io/feedsovereign/incidents/b2a68772e649c601fb463e51.html</link>
+      <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/b2a68772e649c601fb463e51.html</guid>
+      <description>AI-GENERATED PLACEHOLDER • NOT AN ACTUAL MUGSHOT. Austin Police Department reported that Thomas Jones was arrested on December 1, 2026 and faces a reported charge of First-Degree Murder. A person charged with a crime is presumed innocent unless proven guilty.</description>
+      <pubDate>Thu, 03 Dec 2026 12:00:00 +0000</pubDate>
+      <category>Verified arrests</category>
+      <media:content url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-placeholders/neutral-01-c3905f776ddc.jpg" medium="image" type="image/jpeg" fileSize="72811" />
+      <enclosure url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-placeholders/neutral-01-c3905f776ddc.jpg" type="image/jpeg" length="72811" />
+    </item>
+    <item>
+      <title>Travis County | Arrest reported: Iker Santiago Villanueva Soto</title>
+      <link>https://cryptoqueen23.github.io/feedsovereign/incidents/1f672d779d0d825434fac83c.html</link>
+      <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/1f672d779d0d825434fac83c.html</guid>
+      <description>AI-GENERATED PLACEHOLDER • NOT AN ACTUAL MUGSHOT. Officially reported arrest: Iker Santiago Villanueva Soto. The Travis County Sheriff's Office reported an arrest in its Wells Branch homicide investigation on November 27, 2026, and reported a murder charge. Arrests and allegations are not convictions.</description>
+      <pubDate>Sat, 28 Nov 2026 00:00:00 -0600</pubDate>
+      <category>Verified arrests</category>
+      <media:content url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-placeholders/neutral-03-005461750044.jpg" medium="image" type="image/jpeg" fileSize="71288" />
+      <enclosure url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-placeholders/neutral-03-005461750044.jpg" type="image/jpeg" length="71288" />
+    </item>
+  </channel>
+</rss>

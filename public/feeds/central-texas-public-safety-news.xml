@@ -1,0 +1,50 @@
+<?xml version='1.0' encoding='utf-8'?>
+<rss version="2.0">
+  <channel>
+    <title>Central Texas Public Safety News</title>
+    <link>https://cryptoqueen23.github.io/feedsovereign/incidents/</link>
+    <description>Source-attributed updates from Central Texas Public Safety News</description>
+    <language>en-us</language>
+    <lastBuildDate>Wed, 09 Dec 2026 00:10:09 +0000</lastBuildDate>
+    <item>
+      <title>Austin Police Department | Homicide</title>
+      <link>https://www.austintexas.gov/police/news/homicide-investigation-15700-block-pumpkin-ridge-drive</link>
+      <guid>https://www.austintexas.gov/police/news/homicide-investigation-15700-block-pumpkin-ridge-drive</guid>
+      <description>Official Austin Police Department release. Read the source for the reported details.</description>
+      <pubDate>Mon, 07 Dec 2026 12:00:00 +0000</pubDate>
+      <category>Public safety news</category>
+    </item>
+    <item>
+      <title>Austin Police Department | Reported arrest</title>
+      <link>https://www.austintexas.gov/police/news/update-two-arrested-connection-homicide-investigation-900-e-braker-ln</link>
+      <guid>https://www.austintexas.gov/police/news/update-two-arrested-connection-homicide-investigation-900-e-braker-ln</guid>
+      <description>Official Austin Police Department release. Read the source for the reported details.</description>
+      <pubDate>Thu, 03 Dec 2026 12:00:00 +0000</pubDate>
+      <category>Public safety news</category>
+    </item>
+    <item>
+      <title>Austin Police Department | Burglary</title>
+      <link>https://www.austintexas.gov/police/news/austin-police-detectives-seek-publics-help-identifying-burglary-suspect</link>
+      <guid>https://www.austintexas.gov/police/news/austin-police-detectives-seek-publics-help-identifying-burglary-suspect</guid>
+      <description>Official Austin Police Department release. Read the source for the reported details.</description>
+      <pubDate>Wed, 02 Dec 2026 12:00:00 +0000</pubDate>
+      <category>Public safety news</category>
+    </item>
+    <item>
+      <title>Killeen Police Department | Shooting</title>
+      <link>https://killeenpdnews.com/2026/11/30/killeen-police-identify-victim-in-fatal-shooting-on-trimmier-road/</link>
+      <guid>https://killeenpdnews.com/2026/11/30/killeen-police-identify-victim-in-fatal-shooting-on-trimmier-road/</guid>
+      <description>Official Killeen Police Department release. Read the source for the reported details.</description>
+      <pubDate>Mon, 30 Nov 2026 22:30:00 +0000</pubDate>
+      <category>Public safety news</category>
+    </item>
+    <item>
+      <title>Killeen Police Department | Shooting</title>
+      <link>https://killeenpdnews.com/2026/11/28/killeen-police-investigate-an-officer-involved-shooting-on-north-22nd-street/</link>
+      <guid>https://killeenpdnews.com/2026/11/28/killeen-police-investigate-an-officer-involved-shooting-on-north-22nd-street/</guid>
+      <description>Official Killeen Police Department release. Read the source for the reported details.</description>
+      <pubDate>Sun, 29 Nov 2026 00:02:01 +0000</pubDate>
+      <category>Public safety news</category>
+    </item>
+  </channel>
+</rss>
