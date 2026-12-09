@@ -47,10 +47,14 @@ async function load(){
   updateTicker(combine(sourceList));
   const relevant=Array.isArray(health)?health.filter(source=>feed.value==='all'||source.slug===feed.value):[];
   const checks=relevant.map(source=>Date.parse(source.checked)).filter(Number.isFinite);
-  const unhealthy=relevant.filter(source=>source.status!=='ok').length;
+  const unavailable=relevant.filter(source=>source.status==='error').length;
+  const empty=relevant.filter(source=>source.status==='no_items').length;
+  const retained=relevant.filter(source=>source.retained).length;
   freshness.textContent=(checks.length?'Latest backend check: '+new Date(Math.max(...checks)).toLocaleString():'Backend status unavailable')
     +(checks.some(check=>Date.now()-check>15*60000)?' · Some sources are overdue':'')
-    +(unhealthy?' · '+unhealthy+' sources reported problems':'')
+    +(unavailable?' · '+unavailable+' sources unavailable':'')
+    +(empty?' · '+empty+' feeds have no items':'')
+    +(retained?' · '+retained+' feeds show retained articles':'')
     +' · Last successful reader update: '+(lastSuccessful?lastSuccessful.toLocaleTimeString():'Unavailable');
 }
 feed.onchange=load;category.onchange=render;search.oninput=render;document.querySelector('#refresh').onclick=load;

@@ -6,6 +6,7 @@ from datetime import datetime,timezone
 from calendar import timegm
 from email.utils import format_datetime,parsedate_to_datetime
 from pathlib import Path
+from time import sleep
 from xml.etree import ElementTree as ET
 import feedparser,requests
 from placeholders import DISCLOSURE
@@ -28,10 +29,34 @@ def link(s,base):
     return url if p.scheme in ("http","https") and p.hostname else None
 
 def fetch(url):
-    r=requests.get(url,headers=HEADERS,timeout=15)
-    r.raise_for_status()
-    if len(r.content)>3_000_000: raise ValueError("Source too large")
-    return r
+    for attempt in range(2):
+        try:
+            response = requests.get(url, headers=HEADERS, timeout=(5, 12))
+            response.raise_for_status()
+            if len(response.content) > 3_000_000:
+                raise ValueError("Source too large")
+            return response
+        except requests.HTTPError as error:
+            if attempt or error.response.status_code not in {500, 502, 503, 504}:
+                raise
+        except (requests.ConnectionError, requests.Timeout):
+            if attempt:
+                raise
+        sleep(0.5)
+
+
+def record_health(rows, previous):
+    """Preserve observation times across failed builds without treating empty feeds as failures."""
+    previous_by_slug = {row["slug"]: row for row in previous}
+    for row in rows:
+        old = previous_by_slug.get(row["slug"], {})
+        failed = row["status"] == "error"
+        row["retained"] = failed and row["count"] > 0
+        row["last_successful_check"] = (
+            old.get("last_successful_check") or (old.get("checked") if old.get("status") in {"ok", "no_items"} else None)
+        ) if failed else row["checked"]
+    return rows
+
 
 def discover(site):
     r=fetch(site)
@@ -44,6 +69,8 @@ def discover(site):
 
 def extract_feed(url):
     r=fetch(url); parsed=feedparser.parse(r.content)
+    if not parsed.version or parsed.bozo:
+        raise ValueError("Unrecognized or malformed RSS/Atom response")
     result=[]
     for e in parsed.entries[:30]:
         url=link(e.get("link"),r.url); title=plain(e.get("title"),250)
@@ -61,7 +88,7 @@ def extract_site(url):
         u=link(a.get("href"),r.url); title=plain(a.get_text(" ",strip=True),250)
         if not u or u in seen or len(title)<8 or title.lower() in ("see all news","view all news","read more","latest news"):continue
         if urllib.parse.urlsplit(u).hostname.removeprefix("www.") != urllib.parse.urlsplit(r.url).hostname.removeprefix("www."):continue
-        if re.search(r"\\b(?:staff login|sign in|log in|employee portal)\\b",title,re.I):continue
+        if re.search(r"\b(?:staff login|sign in|log in|employee portal)\b",title,re.I):continue
         path=urllib.parse.urlsplit(u).path.lower()
         if title.lower() in ("see all news","view all news","read more","all news") or path.rstrip("/") in ("/news","/news/index.php"):continue
         if not (a.find_parent("article") or any(x in (path+"?"+urllib.parse.urlsplit(u).query).lower() for x in ("/news/","/article/","articleid=","/story/"))):continue
@@ -167,6 +194,8 @@ def main():
     directory=ROOT/"public"/"feeds";directory.mkdir(parents=True,exist_ok=True)
     cards=[]
     health=[]
+    health_file = ROOT / "public" / "health.json"
+    previous_health = json.loads(health_file.read_text(encoding="utf-8")) if health_file.exists() else []
     for src in sources:
         name,slug,url=src["name"],src["slug"],src["url"]
         target=directory/(slug+".xml");cards.append((name,slug))
@@ -180,7 +209,7 @@ def main():
                 urls=[]
                 for anchor in soup.select("a[href]"):
                     u=link(anchor.get("href"),response.url)
-                    if u and urllib.parse.urlsplit(u).hostname == urllib.parse.urlsplit(response.url).hostname and re.search(r"/rss(?:feed)?\\.aspx$", urllib.parse.urlsplit(u).path, re.I) and urllib.parse.urlsplit(u).query and u not in urls:
+                    if u and urllib.parse.urlsplit(u).hostname == urllib.parse.urlsplit(response.url).hostname and re.search(r"/rss(?:feed)?\.aspx$", urllib.parse.urlsplit(u).path, re.I) and urllib.parse.urlsplit(u).query and u not in urls:
                         urls.append(u)
                 items=[]
                 def safe_feed(u):
@@ -203,11 +232,7 @@ def main():
                 print("OK",name,len(items),"items")
             else:
                 print("WARNING",name,"no items verified",file=sys.stderr)
-                if target.exists():
-                    old=ET.parse(target).findall("./channel/item")
-                    if any(re.search(r"\\b(?:staff login|sign in|log in|employee portal)\\b",e.findtext("title") or "",re.I) for e in old):
-                        target.write_text(rss(name,url,[]),encoding="utf-8")
-                else:target.write_text(rss(name,url,[]),encoding="utf-8")
+                target.write_text(rss(name,url,[]),encoding="utf-8")
         except (requests.RequestException,ValueError) as err:
             status="error"
             print("ERROR",name,str(err),file=sys.stderr)
@@ -228,7 +253,7 @@ def main():
     health.append(build_austin_arrests(directory, rss))
     from county_notices import build_county_alerts
     health.append(build_county_alerts(directory, rss))
-    (ROOT/"public"/"health.json").write_text(json.dumps(health,indent=2),encoding="utf-8")
+    health_file.write_text(json.dumps(record_health(health, previous_health),indent=2),encoding="utf-8")
     listing="".join('<li><a href="feeds/'+html.escape(slug)+'.xml">'+html.escape(name)+"</a></li>" for name,slug in cards)
     page='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FeedSovereign</title><style>body{font:18px system-ui;max-width:700px;margin:5rem auto;padding:1rem;background:#fff9f2;color:#242424}a{color:#ba500f}li{margin:1rem 0}</style><h1>🟠 FeedSovereign</h1><p>Your sources. Your feeds. Your freedom.</p><h2>RSS Feeds</h2><ul>'+listing+'</ul><p>Prototype. Original source links included. Refreshes are best-effort; some sites may not expose content. Spanish translations are not yet supported.</p></html>'
     (ROOT/"public"/"index.html").write_text((ROOT/"dashboard.html").read_text(encoding="utf-8"),encoding="utf-8")
