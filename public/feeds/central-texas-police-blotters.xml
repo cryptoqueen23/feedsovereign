@@ -5,7 +5,7 @@
     <link>https://cryptoqueen23.github.io/feedsovereign/incidents/</link>
     <description>Source-attributed updates from Central Texas Police Blotters</description>
     <language>en-us</language>
-    <lastBuildDate>Wed, 09 Dec 2026 18:14:04 +0000</lastBuildDate>
+    <lastBuildDate>Wed, 09 Dec 2026 18:29:58 +0000</lastBuildDate>
     <item>
       <title>Copperas Cove | Reported identity-related fraud</title>
       <link>https://cryptoqueen23.github.io/feedsovereign/incidents/772e8485bf631795c2d770e1.html</link>
@@ -37,6 +37,7 @@
       <description>AI-GENERATED PLACEHOLDER • NOT AN ACTUAL MUGSHOT. Bulletin arrest reason: Arrest warrant for harassment. Copperas Cove Police Department reported harassment in its December 07, 2026 daily bulletin (report 26-3686). A person charged with a crime is presumed innocent unless proven guilty.</description>
       <pubDate>Mon, 07 Dec 2026 00:00:00 +0000</pubDate>
       <category>Police blotters</category>
+      <category>Arrest report</category>
       <media:content url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-placeholders/neutral-01-c3905f776ddc.jpg" medium="image" type="image/jpeg" fileSize="72811" />
       <enclosure url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-placeholders/neutral-01-c3905f776ddc.jpg" type="image/jpeg" length="72811" />
     </item>
@@ -87,6 +88,7 @@
       <description>AI-GENERATED PLACEHOLDER • NOT AN ACTUAL MUGSHOT. Bulletin arrest reason: Driving while intoxicated (BAC ≥ 0.15). Copperas Cove Police Department reported driving while intoxicated in its December 07, 2026 daily bulletin (report 26-3963). A person charged with a crime is presumed innocent unless proven guilty.</description>
       <pubDate>Mon, 07 Dec 2026 00:00:00 +0000</pubDate>
       <category>Police blotters</category>
+      <category>Arrest report</category>
       <media:content url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-placeholders/dwi-02-61398a6a3e09.jpg" medium="image" type="image/jpeg" fileSize="82038" />
       <enclosure url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-placeholders/dwi-02-61398a6a3e09.jpg" type="image/jpeg" length="82038" />
     </item>
@@ -113,6 +115,7 @@
       <description>AI-GENERATED PLACEHOLDER • NOT AN ACTUAL MUGSHOT. Bulletin arrest reason: Assault. Copperas Cove Police Department reported assault in its December 06, 2026 daily bulletin (report 26-3950). A person charged with a crime is presumed innocent unless proven guilty.</description>
       <pubDate>Sun, 06 Dec 2026 00:00:00 +0000</pubDate>
       <category>Police blotters</category>
+      <category>Arrest report</category>
       <media:content url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-placeholders/neutral-01-c3905f776ddc.jpg" medium="image" type="image/jpeg" fileSize="72811" />
       <enclosure url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-placeholders/neutral-01-c3905f776ddc.jpg" type="image/jpeg" length="72811" />
     </item>
