@@ -20,6 +20,7 @@ on:
   push:
     branches: [main]
 permissions:
+  actions: read
   contents: write
   pages: write
   id-token: write
@@ -72,5 +73,18 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
+      - name: Wait for the Pages artifact to be visible
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          endpoint="repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?name=github-pages"
+          for delay in 1 2 4 8 15; do
+            if gh api "$endpoint" --jq '.artifacts[] | select(.name == "github-pages" and (.expired | not)) | .id' | grep -q '[0-9]'; then
+              exit 0
+            fi
+            sleep "$delay"
+          done
+          echo "::error::The Pages artifact was uploaded but did not become visible through the Actions API."
+          exit 1
       - id: deployment
         uses: actions/deploy-pages@v4
