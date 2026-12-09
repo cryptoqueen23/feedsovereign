@@ -1,3 +1,4 @@
+import { articleId } from './article_id.js';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { collectSource, SourceFormatError, sources } from './adapters.js';
 import { billing } from './billing.js';
@@ -46,12 +47,7 @@ export async function identity(request, env, verify = jwtVerify) {
   }
 }
 
-async function articleId(source, key) {
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([source, key])));
-  return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
-}
-
-export async function runCollection(db, collect = collectSource) {
+export async function runCollection(db, collect = collectSource, regionalInput = "pages") {
   const started = now();
   const owner = crypto.randomUUID();
   const lease = await db.prepare(
@@ -67,7 +63,7 @@ export async function runCollection(db, collect = collectSource) {
     ).bind(started).all();
     for (const row of results) {
       const source = sources[row.id];
-      if (!source) continue;
+      if (!source || (row.id === "regional" && regionalInput === "bridge")) continue;
       let items;
       try {
         const records = await collect(source);
@@ -165,7 +161,7 @@ async function mutate(env, actor, body) {
     }
   } else if (body.action === 'refresh') {
     await audit('requested_refresh').run();
-    return json({ started: await runCollection(env.DB) });
+    return json({ started: await runCollection(env.DB, collectSource, env.REGIONAL_INPUT) });
   } else {
     return json({ error: 'Unknown action' }, 400);
   }
@@ -189,6 +185,22 @@ export async function route(request, env, authenticate = identity) {
     return billing(request, env, subscriber);
   }
   if (accountPath === '/reader' && request.method === 'GET') return reader(account);
+  const articlePath = /^\/articles\/([a-f0-9]{64})$/.exec(accountPath);
+  if (articlePath && request.method === 'GET' && env.REGIONAL_INPUT === 'bridge') {
+    const actor = account ? subscriber : await authenticate(request, env);
+    const story = await env.DB.prepare(`SELECT a.title, a.summary, a.link
+      FROM articles a JOIN sources s ON a.source_id = s.id
+      WHERE a.id = ? AND a.state = 'published' AND a.available_since <= ?
+      AND (a.source_id != 'regional' OR a.collected_at = s.succeeded_at)`)
+      .bind(articlePath[1], availabilityCutoff(actor)).first();
+    if (!story) return json({ error: 'Article unavailable' }, 404);
+    const attribution = new URL(story.link).origin === 'https://cryptoqueen23.github.io' ? '' :
+      `<p><a href="${escape(story.link)}">Official source</a></p>`;
+    return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(story.title)}</title><main style="font:1.1rem/1.6 system-ui;max-width:48rem;margin:auto;padding:1rem"><h1>${escape(story.title)}</h1><p>${escape(story.summary)}</p>${attribution}</main></html>`, { headers: {
+      'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store',
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
+    } });
+  }
   if ((accountPath === '/api/articles' || url.pathname === '/feeds/platform.xml' ||
        url.pathname === '/account/feed.xml') && request.method === 'GET') {
     const actor = account ? subscriber : await authenticate(request, env);
@@ -199,6 +211,9 @@ export async function route(request, env, authenticate = identity) {
         AND a.available_since <= ?
       ORDER BY a.published_at DESC, a.id LIMIT 60`
     ).bind(availabilityCutoff(actor)).all();
+    if (env.REGIONAL_INPUT === 'bridge') {
+      for (const item of results) item.link = url.origin + (account ? '/account' : '') + '/articles/' + item.id;
+    }
     if (accountPath === '/api/articles') return json({ articles: results });
     return new Response(renderFeed(results, url.origin), {
       headers: { 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'private, no-store' },
@@ -244,5 +259,5 @@ export default {
     try { return await route(request, env); }
     catch { return json({ error: 'Service unavailable' }, 503); }
   },
-  scheduled(_event, env, context) { context.waitUntil(runCollection(env.DB)); },
+  scheduled(_event, env, context) { context.waitUntil(runCollection(env.DB, collectSource, env.REGIONAL_INPUT)); },
 };

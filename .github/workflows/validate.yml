@@ -16,8 +16,10 @@ jobs:
           python-version: '3.12'
       - run: pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
-      - run: python scripts/build_feeds.py
+      - if: vars.FEEDSOVEREIGN_CUTOVER != '1'
+        run: python scripts/build_feeds.py
       - name: Inspect feed results
+        if: vars.FEEDSOVEREIGN_CUTOVER != '1'
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -28,7 +30,8 @@ jobs:
               if p.name=='gatesville-isd.xml' and not items:
                   raise SystemExit('Gatesville feed empty')
           PY
-      - uses: actions/upload-artifact@v4
+      - if: vars.FEEDSOVEREIGN_CUTOVER != '1'
+        uses: actions/upload-artifact@v4
         with:
           name: preview-feeds
           path: public/

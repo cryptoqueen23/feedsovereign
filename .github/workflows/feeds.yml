@@ -65,23 +65,30 @@ jobs:
           FEEDSOVEREIGN_EDITORIAL_DIR: ${{ runner.temp }}/feedsovereign-editorial
           FEEDSOVEREIGN_BOOKING_EVIDENCE: ${{ secrets.FEEDSOVEREIGN_BOOKING_EVIDENCE }}
       - name: Synchronize the private editorial snapshot
-        continue-on-error: true
+        continue-on-error: ${{ vars.FEEDSOVEREIGN_CUTOVER != '1' }}
         run: python scripts/send_editorial_snapshot.py
         env:
           FEEDSOVEREIGN_EDITORIAL_DIR: ${{ runner.temp }}/feedsovereign-editorial
+          FEEDSOVEREIGN_CUTOVER: ${{ vars.FEEDSOVEREIGN_CUTOVER }}
           FEEDSOVEREIGN_BRIDGE_URL: ${{ secrets.FEEDSOVEREIGN_BRIDGE_URL }}
           FEEDSOVEREIGN_BRIDGE_SECRET: ${{ secrets.FEEDSOVEREIGN_BRIDGE_SECRET }}
-      - name: Store last generated feed in repository
+      - name: Persist editorial decisions and permitted public output
+        env:
+          FEEDSOVEREIGN_CUTOVER: ${{ vars.FEEDSOVEREIGN_CUTOVER }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add public editorial_exclusions.json
+          git add editorial_exclusions.json
+          if [ "$FEEDSOVEREIGN_CUTOVER" != "1" ]; then git add public; fi
           git diff --cached --quiet || (git commit -m 'Refresh generated RSS feeds' && git push)
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - if: vars.FEEDSOVEREIGN_CUTOVER != '1'
+        uses: actions/configure-pages@v5
+      - if: vars.FEEDSOVEREIGN_CUTOVER != '1'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: public
       - name: Wait for the Pages artifact to be visible
+        if: vars.FEEDSOVEREIGN_CUTOVER != '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -95,4 +102,5 @@ jobs:
           echo "::error::The Pages artifact was uploaded but did not become visible through the Actions API."
           exit 1
       - id: deployment
+        if: vars.FEEDSOVEREIGN_CUTOVER != '1'
         uses: actions/deploy-pages@v4
