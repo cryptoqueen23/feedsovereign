@@ -213,3 +213,18 @@ class ArrestTests(unittest.TestCase):
         temple = '<div class="news-list-item"><div class="news-info"><a href="/news_detail_T13_R395.php"><h3 class="news-title">Temple Police report arrest</h3></a><div class="news-date">Dec 7, 2026</div></div></div>'
         self.assertEqual(next(read_killeen(killeen))[1], "https://killeenpdnews.com/a")
         self.assertEqual(next(read_temple(temple))[1], "https://www.templetx.gov/news_detail_T13_R395.php")
+
+
+class TexasAgeReviewTests(unittest.TestCase):
+    def test_seventeen_requires_both_review_flags(self):
+        from booking_verification import confirms_adulthood
+        from arrest_records import adult_booking
+        row = dict(EVIDENCE, age_at_booking=17)
+        arrest = dict(name=row["arrested_name"], age=17)
+        self.assertFalse(confirms_adulthood(row))
+        self.assertEqual(adult_booking(arrest, []), (None, None))
+        row.update(texas_adult_proceeding_confirmed=True, age17_editorial_approved=True)
+        self.assertTrue(confirms_adulthood(row))
+        self.assertEqual(adult_booking(arrest, [row])[0], row["arrested_name"])
+        self.assertFalse(confirms_adulthood(dict(row, age_at_booking=16)))
+        self.assertFalse(confirms_adulthood(dict(row, reviewed=False)))

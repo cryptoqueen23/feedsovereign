@@ -31,13 +31,23 @@ def booking_index(records):
     return evidence
 
 
+def eligible_age(age, row):
+    return type(age) is int and (
+        18 <= age <= 120 or (
+            age == 17 and row.get("reviewed") is True
+            and row.get("texas_adult_proceeding_confirmed") is True
+            and row.get("age17_editorial_approved") is True
+        )
+    )
+
+
 def confirms_adulthood(row):
     if row.get("record_type") == "adult_verification":
         age = row.get("age_at_arrest")
-        return (type(age) is int and 18 <= age <= 120 if age is not None
+        return (eligible_age(age, row) if age is not None
                 else row.get("adult_at_arrest_confirmed") is True)
     age = row.get("age_at_booking")
-    return type(age) is int and 18 <= age <= 120
+    return eligible_age(age, row)
 
 
 def verified_booking(rows, name):
