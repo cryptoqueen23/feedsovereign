@@ -83,7 +83,7 @@ def read_arrest_fields(body):
 def adult_booking(arrest, evidence):
     """Return a display name and reviewed record for this person, independently of photos."""
     name, age = arrest["name"], arrest.get("age")
-    if not name or age is not None and not 18 <= age <= 120:
+    if not name or age is not None and not 17 <= age <= 120:
         return None, None
     if any(row.get("rejected") and not row.get("arrested_name") for row in evidence):
         return None, None
@@ -93,7 +93,12 @@ def adult_booking(arrest, evidence):
     ]
     if matches:
         booking = verified_booking(matches, name)
+        if age == 17 and booking and not (
+            booking.get("texas_adult_proceeding_confirmed") is True
+            and booking.get("age17_editorial_approved") is True
+        ):
+            return None, None
         return (" ".join(booking["arrested_name"].split()), booking) if booking else (None, None)
-    if age is not None:
+    if age is not None and age >= 18:
         return name, None
     return None, None
