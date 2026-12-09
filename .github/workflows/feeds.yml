@@ -3,6 +3,12 @@ on:
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
+    inputs:
+      bulletin_backfill_days:
+        description: 'Reprocess up to 31 days of indexed Copperas Cove bulletin archives (0 disables)'
+        required: false
+        default: '0'
+        type: string
   push:
     branches: [main]
 permissions:
@@ -28,6 +34,7 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - run: python scripts/build_feeds.py
         env:
+          FEEDSOVEREIGN_BULLETIN_BACKFILL_DAYS: ${{ inputs.bulletin_backfill_days || '0' }}
           FEEDSOVEREIGN_BOOKING_EVIDENCE: ${{ secrets.FEEDSOVEREIGN_BOOKING_EVIDENCE }}
       - name: Store last generated feed in repository
         run: |

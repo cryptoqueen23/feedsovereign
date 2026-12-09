@@ -13,6 +13,8 @@ import requests
 COPPERAS = "Copperas Cove Police Department"
 KILLEEN = "Killeen Police Department"
 TEMPLE = "Temple Police Department"
+AUSTIN = "Austin Police Department"
+AUSTIN_NEWS = "https://www.austintexas.gov/police/news"
 KILLEEN_RSS = "https://killeenpdnews.com/feed/"
 TEMPLE_NEWS = "https://www.templetx.gov/newslist.php"
 SOURCES = {
@@ -30,6 +32,7 @@ SOURCES = {
     ),
     KILLEEN: (KILLEEN_RSS, "public_rss"),
     TEMPLE: (TEMPLE_NEWS, "public_html"),
+    AUSTIN: (AUSTIN_NEWS, "public_html"),
 }
 CRIME = re.compile(r"\b(arrests?|arrested|charged|shootings?|homicides?|robbery|burglary|investigate[sd]? a death)\b", re.I)
 
@@ -64,9 +67,26 @@ def read_temple(content):
         yield text, urljoin(TEMPLE_NEWS, anchor["href"]), published.replace(tzinfo=timezone.utc)
 
 
+def read_austin_news(content):
+    page = BeautifulSoup(content, "html.parser")
+    cards = page.select(".row-container .views-field-title a[href]")
+    if not cards:
+        raise ValueError("Expected Austin Police news cards")
+    for anchor in cards:
+        row = anchor.find_parent(class_="row-container")
+        timestamp = row.select_one("time[datetime]") if row else None
+        if timestamp:
+            yield (
+                anchor.get_text(" ", strip=True), urljoin(AUSTIN_NEWS, anchor["href"]),
+                datetime.fromisoformat(timestamp["datetime"].replace("Z", "+00:00")),
+            )
+
+
 def regional_news(now, report):
+    seen = set()
     for agency, source, parse in (
         (KILLEEN, KILLEEN_RSS, read_killeen), (TEMPLE, TEMPLE_NEWS, read_temple),
+        (AUSTIN, AUSTIN_NEWS, read_austin_news),
     ):
         count = 0
         try:
@@ -78,9 +98,10 @@ def regional_news(now, report):
             for title, url, date in parse(response.content):
                 topic = CRIME.search(title)
                 target = urlsplit(url)
-                if (topic is None or target.scheme != "https" or target.hostname != host
+                if (url in seen or topic is None or target.scheme != "https" or target.hostname != host
                         or not now - timedelta(days=14) <= date <= now):
                     continue
+                seen.add(url)
                 count += 1
                 label = topic[0].lower()
                 if label in {"arrest", "arrests", "arrested"}:
@@ -90,7 +111,8 @@ def regional_news(now, report):
                 yield dict(
                     title=f"{agency} | {label.capitalize()}", url=url,
                     summary=f"Official {agency} release. Read the source for the reported details.",
-                    date=format_datetime(date), image=None,
+                    date=format_datetime(date), image=None, category="Public safety news", agency=agency,
+                    published_at=date, publication_topic=label,
                 )
             report[agency] = {"status": "ok", "count": count}
         except (requests.RequestException, ValueError) as exc:

@@ -8,6 +8,7 @@ from email.utils import format_datetime,parsedate_to_datetime
 from pathlib import Path
 from xml.etree import ElementTree as ET
 import feedparser,requests
+from placeholders import DISCLOSURE
 from bs4 import BeautifulSoup
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -127,16 +128,21 @@ def enrich(it):
     except (requests.RequestException,ValueError):pass
     return it
 
-def rss(name,home,items):
+def rss(name,home,items, *, channel_description=None):
     root=ET.Element("rss",version="2.0")
     channel=ET.SubElement(root,"channel")
-    for tag,val in (("title",name),("link",home),("description","Source-attributed updates from "+name),("language","en-us"),("lastBuildDate",format_datetime(datetime.now(timezone.utc)))):
+    for tag,val in (("title",name),("link",home),("description",channel_description or "Source-attributed updates from "+name),("language","en-us"),("lastBuildDate",format_datetime(datetime.now(timezone.utc)))):
         ET.SubElement(channel,tag).text=val
     for it in items:
         item=ET.SubElement(channel,"item")
-        for tag,val in (("title",it["title"]),("link",it["url"]),("guid",it.get("guid",it["url"])),("description",it["summary"] or "Read the original announcement for details.")):
+        description = it["summary"] or "Read the original announcement for details."
+        if it.get("image_placeholder"):
+            description = f"{DISCLOSURE} {description}"
+        for tag,val in (("title",it["title"]),("link",it["url"]),("guid",it.get("guid",it["url"])),("description",description)):
             ET.SubElement(item,tag).text=val
         if it.get("date"):ET.SubElement(item,"pubDate").text=it["date"]
+        if it.get("category"):
+            ET.SubElement(item, "category").text = it["category"]
         if it.get("image"):
             media = ET.SubElement(item, "{http://search.yahoo.com/mrss/}content", url=it["image"], medium="image")
             if it.get("image_length"):
@@ -201,7 +207,11 @@ def main():
         entries=ET.parse(target).findall("./channel/item")
         health.append(dict(name=name,slug=slug,status=status,checked=datetime.now(timezone.utc).isoformat(),count=len(entries),latest=entries[0].findtext("title") if entries else None,latest_date=entries[0].findtext("pubDate") if entries else None,summaries=sum(bool(e.findtext("description") and e.findtext("description")!="Read the original announcement for details.") for e in entries)))
     from public_safety import build_public_safety
-    health.append(build_public_safety(directory, rss))
+    category_health = []
+    health.append(build_public_safety(directory, rss, category_health=category_health))
+    health.extend(category_health)
+    from austin_arrests import build_austin_arrests
+    health.append(build_austin_arrests(directory, rss))
     from county_notices import build_county_alerts
     health.append(build_county_alerts(directory, rss))
     (ROOT/"public"/"health.json").write_text(json.dumps(health,indent=2),encoding="utf-8")

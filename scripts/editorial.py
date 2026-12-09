@@ -90,7 +90,8 @@ def card(record, state):
     return f"""
     <article><h2>{html.escape(record['agency'])} · {html.escape(record['report_number'])}</h2>
     <p>{html.escape(record['bulletin_date'])} · {html.escape(status)} · Photo {photo}{duplicates}</p>
-    <p>{html.escape(candidates)}</p><p>Missing evidence fields: {html.escape(missing or 'None')}</p>
+    <p>{html.escape(candidates)}</p>
+    <p>{html.escape(record.get("name_status", ""))}</p><p>Missing evidence fields: {html.escape(missing or 'None')}</p>
     <p><a href="{html.escape(record['bulletin_url'])}">Bulletin</a> · <a href="{published}">Article URL</a></p>
     <form method="post">
       <input type="hidden" name="token" value="{TOKEN}">

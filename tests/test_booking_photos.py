@@ -9,8 +9,12 @@ from unittest.mock import MagicMock, patch
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from placeholders import (
+    CATEGORIES, DISCLOSURE, DIRECTORY, SOURCE, VARIATIONS, PlaceholderLibrary,
+    offense_category, source_name, variant_for,
+)
 from booking_photos import (
-    PLACEHOLDER, as_jpeg, image_markup, photo_reference, prepare_photos, read_photo, retire_photos,
+    as_jpeg, image_markup, photo_reference, prepare_photos, read_photo, retire_photos,
 )
 
 
@@ -21,6 +25,31 @@ def image_bytes(fmt):
 
 
 class PhotoTests(unittest.TestCase):
+    def test_library_has_five_unique_assets_per_category(self):
+        files = [
+            SOURCE / source_name(category, variant)
+            for category in (*CATEGORIES, "neutral", "unknown")
+            for variant in VARIATIONS
+        ]
+        self.assertEqual(len(files), 55)
+        self.assertEqual(len({file.read_bytes() for file in files}), 55)
+        self.assertEqual({variant_for(str(i)) for i in range(200)}, set(VARIATIONS))
+
+    def test_offense_selection_prioritizes_sensitive_cases(self):
+        self.assertEqual(offense_category("Theft and homicide"), "neutral")
+        self.assertEqual(offense_category("Domestic violence and property theft"), "neutral")
+        self.assertEqual(offense_category("Identity theft"), "fraud")
+        self.assertEqual(offense_category("Evading arrest"), "evading")
+        self.assertEqual(offense_category("Driving while intoxicated"), "dwi")
+        self.assertEqual(offense_category("Information unavailable"), "unknown")
+        with tempfile.TemporaryDirectory() as root:
+            library = PlaceholderLibrary(Path(root))
+            path, length = library.select("same article", "Theft")
+            self.assertEqual(library.select("same article", "Theft"), (path, length))
+            self.assertIn("/theft-", path)
+            with Image.open(Path(root) / path) as card:
+                self.assertEqual((card.format, card.size), ("JPEG", (1200, 630)))
+
     def test_embedded_supported_formats_and_real_mime(self):
         for fmt in ("JPEG", "PNG", "WEBP"):
             with self.subTest(fmt=fmt):
@@ -52,24 +81,25 @@ class PhotoTests(unittest.TestCase):
 
     def test_conflicts_withhold_and_withdrawal_removes_archive_asset(self):
         reference = ("https://official.example/record", "https://official.example/image", None)
-        subject = dict(arrest_article=True, photo_identity=("official.example", "1", "example adult"),
+        subject = dict(arrest_article=True, url="https://official.example/record", photo_identity=("official.example", "1", "example adult"),
                        photo_reference=reference)
         other = dict(subject, photo_identity=("official.example", "2", "another adult"))
-        placeholder = Path(__file__).resolve().parents[1] / "assets" / Path(PLACEHOLDER).name
         with tempfile.TemporaryDirectory() as root, patch(
             "booking_photos.read_photo", return_value=(image_bytes("JPEG"), None)
         ):
             public = Path(root)
-            self.assertEqual(prepare_photos([subject, other], public, placeholder), set())
+            library = PlaceholderLibrary(public)
+            self.assertEqual(prepare_photos([subject, other], public, library), set())
             self.assertTrue(subject["image_placeholder"])
             same_booking = dict(subject)
-            published = prepare_photos([subject, same_booking], public, placeholder)
+            published = prepare_photos([subject, same_booking], public, library)
             self.assertEqual(len(published), 1)
             self.assertEqual(subject["image"], same_booking["image"])
             pages = public / "incidents"
             pages.mkdir()
             page = pages / "test.html"
             page.write_text("".join(image_markup(subject)))
-            retire_photos(pages, set(), set())
-            self.assertIn(PLACEHOLDER, page.read_text())
+            retire_photos(pages, set(), set(), library)
+            self.assertIn(DIRECTORY + "/neutral-", page.read_text())
+            self.assertIn(DISCLOSURE, page.read_text())
             self.assertEqual(list((public / "booking-photos").glob("*")), [])

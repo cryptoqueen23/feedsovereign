@@ -127,3 +127,74 @@ article URL and image arrive together. RSS tests validate the outgoing
 payload. Facebook post formatting and previously scheduled posts depend on
 Content360's settings. Coryell's public roster display does not establish
 automated provider access or image republication permission.
+
+### Regional publication categories
+
+- [Verified arrests](https://cryptoqueen23.github.io/feedsovereign/feeds/central-texas-verified-arrests.xml)
+  require an officially disclosed adult name, arrest date and reported charges.
+  A photograph is optional. The reviewed Travis County Wells Branch release
+  supplies a real example through the existing reviewed-record workflow.
+- [Police blotters](https://cryptoqueen23.github.io/feedsovereign/feeds/central-texas-police-blotters.xml)
+  carry individual reports and preserve existing incident URLs.
+- [Public safety news](https://cryptoqueen23.github.io/feedsovereign/feeds/central-texas-public-safety-news.xml)
+  carries official criminal justice announcements and retains original links.
+  The source reader includes the Austin Police newsroom, Killeen Police RSS
+  and the Temple municipal newsroom. The New Braunfels police RSS endpoint
+  returned an empty feed in discovery and HTTP 404 to the automated client.
+
+The existing Mugshots Gone Wild RSS remains available as the combined feed.
+Category feeds preserve its article identifiers.
+
+The [Austin Police Arrest Reports feed](https://cryptoqueen23.github.io/feedsovereign/feeds/austin-police-arrest-reports.xml)
+uses the [public-domain APD Arrests dataset](https://data.austintexas.gov/Public-Safety/APD-Arrests/9tem-ywan)
+under the [City of Austin Open Data Terms of Use](https://data.austintexas.gov/stories/s/ranj-cccq).
+It polls a bounded recent window, groups report rows by case number, and
+includes only the case number, occurrence date and reported charges.
+It has no name, adult verification or photo data. FeedSovereign does not join
+the dataset to any source that could re-identify a subject. Occurrence dates
+appear in the item summaries because the API does not give a publication date.
+
+FeedSovereign also checks recent Austin Police arrest announcements and the
+Travis County Sheriff release index for supported statement formats. An
+automated named item requires explicit adult age, identity, actual custody
+date and reported charge in the official release. Unsupported formats remain
+eligible for ordinary police news coverage. These readers ignore embedded
+photos. Existing reviewed articles keep their original identifiers.
+
+### Placeholder art and county feeds
+
+The publication selects one of five reusable AI-generated animal illustrations
+for each supported reported-offense category. Sensitive offenses use five
+neutral, noncomedic alternatives. Each JPEG has the current publication
+masthead and the permanent label **AI-GENERATED PLACEHOLDER • NOT AN ACTUAL MUGSHOT.**.
+The original artwork lives separately from the masthead in `assets/placeholder-art`.
+The build adds the configured branding and disclosure to the selected art.
+The caption and RSS description repeat that disclosure. Art is assigned
+deterministically by article identity, and an authorized official booking
+photograph supersedes the illustration on the next successful build. The
+stored art requires no runtime image generation.
+
+`publication.json` defines the public brand, technology credit, regional feed
+slug, county feeds and configured agency coverage. Subscription URLs are
+`feeds/county-<county>.xml`, and the existing `feeds/mugshots-gone-wild.xml`
+remains the combined regional feed. An explicit county takes priority.
+An item without a confirmed county can appear under the counties served by
+its reporting agency. Feeds for counties without qualifying coverage start
+empty and are listed in source health. Moving to a new market changes
+configuration and source coverage. Existing article URLs and RSS identifiers
+are independent of the publication masthead.
+
+### Reprocessing Copperas Cove bulletins
+
+Copperas Cove documents may wrap an arrest reason or BAC qualifier onto
+the next line and may contain a dispatch incident before the actual arrest
+section. FeedSovereign associates the full arrest section with the report
+number. Public summaries use supported offense labels and retain warrant
+and BAC details. The private review snapshot retains the source reason and
+the reason a candidate name is being withheld. An authorized match that
+confirms adulthood can release the name independently of photo approval.
+
+Set `FEEDSOVEREIGN_BULLETIN_BACKFILL_DAYS` to a number from 1 to 31 to
+reprocess older bulletins still linked by the city. The publication workflow
+also offers this as a manual input. Historical entries get stable archive
+pages and do not re-enter the live RSS solely because of a backfill.

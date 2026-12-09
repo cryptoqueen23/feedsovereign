@@ -1,0 +1,26 @@
+{
+  "brand": "Central Texas Mugshots Gone Wild",
+  "technology": "FeedSovereign by Phoenix Tech",
+  "region": "Central Texas",
+  "combined_feed_slug": "mugshots-gone-wild",
+  "county_feeds": [
+    "Coryell",
+    "Bell",
+    "Lampasas",
+    "Travis",
+    "Williamson",
+    "McLennan",
+    "Falls",
+    "Hays",
+    "Burnet",
+    "Bosque",
+    "Hamilton",
+    "Mills"
+  ],
+  "agency_coverage": {
+    "Copperas Cove Police Department": ["Coryell", "Bell", "Lampasas"],
+    "Killeen Police Department": ["Bell"],
+    "Temple Police Department": ["Bell"],
+    "Travis County Sheriff's Office": ["Travis"]
+  }
+}
