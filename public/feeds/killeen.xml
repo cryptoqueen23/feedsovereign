@@ -5,7 +5,7 @@
     <link>https://www.killeentexas.gov/RSSFeed.aspx?CID=All-newsflash.xml&amp;ModID=1</link>
     <description>Source-attributed updates from City of Killeen</description>
     <language>en-us</language>
-    <lastBuildDate>Wed, 09 Dec 2026 01:59:55 +0000</lastBuildDate>
+    <lastBuildDate>Wed, 09 Dec 2026 22:11:49 +0000</lastBuildDate>
     <item>
       <title>City of Killeen Seeking Applicants for Fire Chief Position</title>
       <link>https://www.killeentexas.gov/CivicAlerts.aspx?aid=3185</link>
@@ -21,11 +21,25 @@
       <pubDate>Tue, 08 Dec 2026 20:43:00 +0000</pubDate>
     </item>
     <item>
+      <title>Road Closures Planned for Killeen’s 63rd Annual Christmas Parade</title>
+      <link>https://www.killeentexas.gov/CivicAlerts.aspx?aid=3183</link>
+      <guid>https://www.killeentexas.gov/CivicAlerts.aspx?aid=3183</guid>
+      <description>Read the original announcement for details.</description>
+      <pubDate>Tue, 08 Dec 2026 17:55:00 +0000</pubDate>
+    </item>
+    <item>
       <title>South 10th Street lane closure planned for Dec. 9-23</title>
       <link>https://www.killeentexas.gov/CivicAlerts.aspx?aid=3182</link>
       <guid>https://www.killeentexas.gov/CivicAlerts.aspx?aid=3182</guid>
       <description>The closure is for gas infrastructure upgrades in the area.</description>
       <pubDate>Tue, 08 Dec 2026 16:04:02 +0000</pubDate>
+    </item>
+    <item>
+      <title>City of Killeen Opens Public Comment Period on 2025 CAPER</title>
+      <link>https://www.killeentexas.gov/CivicAlerts.aspx?aid=3181</link>
+      <guid>https://www.killeentexas.gov/CivicAlerts.aspx?aid=3181</guid>
+      <description>City of Killeen Opens 15 Day Public Comment Period on 2025 Consolidated Annual Performance and Evaluation Report (CAPER)</description>
+      <pubDate>Tue, 08 Dec 2026 13:55:00 +0000</pubDate>
     </item>
     <item>
       <title>Killeen Public Library Main Branch Scheduled Closure on Dec. 12</title>
@@ -47,20 +61,6 @@
       <guid>https://www.killeentexas.gov/CivicAlerts.aspx?aid=3177</guid>
       <description>Read the original announcement for details.</description>
       <pubDate>Wed, 02 Dec 2026 21:43:13 +0000</pubDate>
-    </item>
-    <item>
-      <title>Killeen City Council Accepting Applications for District 1 Seat Vacancy</title>
-      <link>https://www.killeentexas.gov/CivicAlerts.aspx?aid=3176</link>
-      <guid>https://www.killeentexas.gov/CivicAlerts.aspx?aid=3176</guid>
-      <description>Read the original announcement for details.</description>
-      <pubDate>Wed, 02 Dec 2026 21:21:18 +0000</pubDate>
-    </item>
-    <item>
-      <title>Avenue G westbound lane closure planned for Dec. 2 through Dec. 16</title>
-      <link>https://www.killeentexas.gov/CivicAlerts.aspx?aid=3174</link>
-      <guid>https://www.killeentexas.gov/CivicAlerts.aspx?aid=3174</guid>
-      <description>Read the original announcement for details.</description>
-      <pubDate>Tue, 01 Dec 2026 14:57:12 +0000</pubDate>
     </item>
   </channel>
 </rss>
