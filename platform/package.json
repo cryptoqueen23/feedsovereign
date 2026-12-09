@@ -1,0 +1,17 @@
+{
+  "name": "feedsovereign-platform",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "preview": "wrangler dev",
+    "check": "wrangler deploy --dry-run"
+  },
+  "dependencies": {
+    "fast-xml-parser": "^5.7.0",
+    "jose": "^6.2.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.81.0"
+  }
+}
