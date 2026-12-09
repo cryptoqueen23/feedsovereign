@@ -50,6 +50,14 @@ class PhotoTests(unittest.TestCase):
             with Image.open(Path(root) / path) as card:
                 self.assertEqual((card.format, card.size), ("JPEG", (1200, 630)))
 
+    def test_placeholder_caption_discloses_art_without_repeating_the_alt(self):
+        _, markup = image_markup({
+            "image": "https://cryptoqueen23.github.io/feedsovereign/assets/ai.jpg",
+            "image_placeholder": True,
+        })
+        self.assertEqual(markup.count(DISCLOSURE), 1)
+        self.assertIn('alt="Illustration used in place of a booking photograph"', markup)
+
     def test_embedded_supported_formats_and_real_mime(self):
         for fmt in ("JPEG", "PNG", "WEBP"):
             with self.subTest(fmt=fmt):

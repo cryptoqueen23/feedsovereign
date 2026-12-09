@@ -198,3 +198,9 @@ Set `FEEDSOVEREIGN_BULLETIN_BACKFILL_DAYS` to a number from 1 to 31 to
 reprocess older bulletins still linked by the city. The publication workflow
 also offers this as a manual input. Historical entries get stable archive
 pages and do not re-enter the live RSS solely because of a backfill.
+
+Adapters retain named and unnamed arrests separately from ordinary incidents.
+A report with several named arrests keeps one article and RSS identifier.
+Each adult can be approved separately in private review by entering the
+matching full name. A multi-arrest article uses a labeled illustration
+instead of associating a single booking photo with the whole report.

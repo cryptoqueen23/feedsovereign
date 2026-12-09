@@ -140,6 +140,7 @@ def image_markup(item):
         image = escape(item["image"], quote=True)
         placeholder = item.get("image_placeholder")
         label = DISCLOSURE if placeholder else "Official booking photograph"
+        alt = "Illustration used in place of a booking photograph" if placeholder else label
         credit = ""
         if item.get("image_source"):
             source = escape(item["image_source"], quote=True)
@@ -152,7 +153,7 @@ def image_markup(item):
         # Relative markup also works in previews and mirrors.
         path = escape(item["image"].removeprefix(PUBLIC), quote=True)
         figure = (
-            f'<figure><img src="../{path}" alt="{label}" style="max-width:100%;height:auto">'
+            f'<figure><img src="../{path}" alt="{alt}" style="max-width:100%;height:auto">'
             f'<figcaption>{label}{credit}</figcaption></figure>'
         )
     start_meta, end_meta, start_image, end_image = MEDIA_MARKERS
@@ -166,6 +167,11 @@ def retire_photos(pages, active_pages, published, placeholders):
             continue
         original = page.read_text(encoding="utf-8")
         if "booking-photos/" not in original and LEGACY_URL not in original:
+            updated = original.replace(
+                f'alt="{DISCLOSURE}"', 'alt="Illustration used in place of a booking photograph"'
+            )
+            if updated != original:
+                page.write_text(updated, encoding="utf-8")
             continue
         path, _ = placeholders.select(page.stem, neutral=True)
         meta, image = image_markup({"image": PUBLIC + path, "image_placeholder": True})
