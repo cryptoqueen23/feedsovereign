@@ -32,3 +32,20 @@ jobs:
         with:
           name: preview-feeds
           path: public/
+
+  validate-platform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: platform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm test
+      - run: npm run check
+        env:
+          WRANGLER_SEND_METRICS: 'false'
