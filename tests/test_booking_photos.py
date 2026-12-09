@@ -82,10 +82,11 @@ class PhotoTests(unittest.TestCase):
                 read_photo("https://official.example/photo", None)
 
     def test_reference_requires_same_official_booking_number(self):
-        evidence = dict(photo_reuse_permitted=True, booking_number="1", photo_booking_number="2",
+        evidence = dict(age_at_booking=30, photo_reuse_permitted=True, booking_number="1", photo_booking_number="2",
                         source_url="https://official.example/bookings/1", photo_url="https://official.example/image/2")
         self.assertIsNone(photo_reference(evidence))
         self.assertIsNotNone(photo_reference(dict(evidence, photo_booking_number="1")))
+        self.assertIsNone(photo_reference(dict(evidence, photo_booking_number="1", age_at_booking=17)))
 
     def test_conflicts_withhold_and_withdrawal_removes_archive_asset(self):
         reference = ("https://official.example/record", "https://official.example/image", None)
