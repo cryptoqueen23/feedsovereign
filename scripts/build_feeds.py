@@ -141,7 +141,10 @@ def rss(name,home,items, *, channel_description=None):
         if it.get("image_placeholder"):
             description = f"{DISCLOSURE} {description}"
         for tag,val in (("title",it["title"]),("link",it["url"]),("guid",it.get("guid",it["url"])),("description",description)):
-            ET.SubElement(item,tag).text=val
+            node = ET.SubElement(item, tag)
+            node.text = val
+            if tag == "guid" and it.get("guid_is_permalink") is False:
+                node.set("isPermaLink", "false")
         if it.get("date"):ET.SubElement(item,"pubDate").text=it["date"]
         if it.get("category"):
             ET.SubElement(item, "category").text = it["category"]
@@ -149,8 +152,9 @@ def rss(name,home,items, *, channel_description=None):
             media = ET.SubElement(item, "{http://search.yahoo.com/mrss/}content", url=it["image"], medium="image")
             if it.get("image_length"):
                 length = str(it["image_length"])
-                media.attrib.update(type="image/jpeg", fileSize=length)
-                ET.SubElement(item, "enclosure", url=it["image"], type="image/jpeg", length=length)
+                image_type = it.get("image_type", "image/jpeg")
+                media.attrib.update(type=image_type, fileSize=length)
+                ET.SubElement(item, "enclosure", url=it["image"], type=image_type, length=length)
             if it.get("image_source"):
                 ET.SubElement(media, "{http://search.yahoo.com/mrss/}copyright", url=it["image_source"]).text = "Official booking photo source"
     ET.indent(root)
@@ -222,6 +226,13 @@ def main():
     health.append(build_austin_arrests(directory, rss))
     from county_notices import build_county_alerts
     health.append(build_county_alerts(directory, rss))
+    from advertising import build_advertising, load_plan
+    try:
+        ad_plan = load_plan(ROOT)
+    except (OSError, ValueError, TypeError):
+        print("Advertising configuration could not be read; sponsored feeds are empty.", file=sys.stderr)
+        ad_plan = None
+    health.extend(build_advertising(directory, rss, ad_plan))
     (ROOT/"public"/"health.json").write_text(json.dumps(health,indent=2),encoding="utf-8")
     listing="".join('<li><a href="feeds/'+html.escape(slug)+'.xml">'+html.escape(name)+"</a></li>" for name,slug in cards)
     page='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FeedSovereign</title><style>body{font:18px system-ui;max-width:700px;margin:5rem auto;padding:1rem;background:#fff9f2;color:#242424}a{color:#ba500f}li{margin:1rem 0}</style><h1>🟠 FeedSovereign</h1><p>Your sources. Your feeds. Your freedom.</p><h2>RSS Feeds</h2><ul>'+listing+'</ul><p>Prototype. Original source links included. Refreshes are best-effort; some sites may not expose content. Spanish translations are not yet supported.</p></html>'

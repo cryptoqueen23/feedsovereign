@@ -16,6 +16,10 @@ KILLEEN = "Killeen Police Department"
 TEMPLE = "Temple Police Department"
 AUSTIN = "Austin Police Department"
 ROUND_ROCK = "Round Rock Police Department"
+MCLENNAN_SHERIFF = "McLennan County Sheriff's Office"
+BURNET_SHERIFF = "Burnet County Sheriff's Office"
+MCLENNAN_RSS = "https://www.mclennan.gov/RSSFeed.aspx?ModID=63&CID=Sheriffs-Office-12"
+BURNET_RSS = "https://www.burnetcountytexas.org/RSSFeed.aspx?ModID=1&CID=All-newsflash.xml"
 HAYS_SHERIFF = "Hays County Sheriff's Office"
 ROUND_ROCK_NEWS = "https://www.roundrocktexas.gov/news/?_department=police"
 HAYS_RSS = "https://www.hayscountytx.gov/RSSFeed.aspx?ModID=1&CID=Sheriffs-Office-News-8"
@@ -40,6 +44,8 @@ SOURCES = {
     AUSTIN: (AUSTIN_NEWS, "public_html"),
     ROUND_ROCK: (ROUND_ROCK_NEWS, "public_html"),
     HAYS_SHERIFF: (HAYS_RSS, "public_rss"),
+    MCLENNAN_SHERIFF: (MCLENNAN_RSS, "public_rss"),
+    BURNET_SHERIFF: (BURNET_RSS, "public_rss"),
 }
 CRIME = re.compile(r"\b(arrests?|arrested|charged|shootings?|homicides?|robbery|burglary|investigate[sd]? a death)\b", re.I)
 
@@ -109,6 +115,12 @@ def read_round_rock(content):
         )
 
 
+def read_burnet_sheriff(content):
+    for title, url, published in read_killeen(content):
+        if re.search(r"\bBurnet County Sheriff(?:['’]s Office)?\b", title, re.I):
+            yield title, url, published
+
+
 def release_topic(title):
     if re.search(r"\bpolice department\b.*\bdiscontinues use of flock safety technology\b", title, re.I):
         return "Discontinued use of Flock Safety technology"
@@ -130,6 +142,8 @@ def regional_news(now, report):
         (AUSTIN, AUSTIN_NEWS, read_austin_news),
         (ROUND_ROCK, ROUND_ROCK_NEWS, read_round_rock),
         (HAYS_SHERIFF, HAYS_RSS, read_killeen),
+        (MCLENNAN_SHERIFF, MCLENNAN_RSS, read_killeen),
+        (BURNET_SHERIFF, BURNET_RSS, read_burnet_sheriff),
     ):
         count = 0
         try:
@@ -157,3 +171,33 @@ def regional_news(now, report):
         except (requests.RequestException, ValueError) as exc:
             report[agency] = {"status": "unavailable", "count": count}
             print(f"{agency} news unavailable: {type(exc).__name__}")
+
+
+def retained_news(previous_feed, now, report):
+    """Keep recent official news on temporary source failures without changing its ID."""
+    from email.utils import parsedate_to_datetime
+    from xml.etree import ElementTree as ET
+
+    unavailable = {agency for agency, info in report.items() if info["status"] == "unavailable"}
+    if not unavailable or not previous_feed.exists():
+        return
+    try:
+        root = ET.parse(previous_feed)
+    except (ET.ParseError, OSError):
+        return
+    for row in root.findall("./channel/item"):
+        title, url = row.findtext("title", ""), row.findtext("link", "")
+        agency = title.partition(" | ")[0]
+        if agency not in unavailable or row.findtext("category") != "Public safety news":
+            continue
+        parsed_url = urlsplit(url)
+        if parsed_url.scheme != "https" or parsed_url.hostname != urlsplit(SOURCES[agency][0]).hostname:
+            continue
+        try:
+            stamp = parsedate_to_datetime(row.findtext("pubDate"))
+        except (TypeError, ValueError):
+            continue
+        if stamp.tzinfo and now - timedelta(days=14) <= stamp <= now:
+            yield dict(title=title, url=url, guid=row.findtext("guid", url),
+                       summary=row.findtext("description", ""), category="Public safety news",
+                       date=format_datetime(stamp), agency=agency, image=None)

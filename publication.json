@@ -18,11 +18,83 @@
     "Mills"
   ],
   "agency_coverage": {
-    "Copperas Cove Police Department": ["Coryell", "Bell", "Lampasas"],
-    "Killeen Police Department": ["Bell"],
-    "Temple Police Department": ["Bell"],
-    "Travis County Sheriff's Office": ["Travis"],
-    "Round Rock Police Department": ["Williamson", "Travis"],
-    "Hays County Sheriff's Office": ["Hays"]
+    "Copperas Cove Police Department": [
+      "Coryell",
+      "Bell",
+      "Lampasas"
+    ],
+    "Killeen Police Department": [
+      "Bell"
+    ],
+    "Temple Police Department": [
+      "Bell"
+    ],
+    "Travis County Sheriff's Office": [
+      "Travis"
+    ],
+    "Round Rock Police Department": [
+      "Williamson",
+      "Travis"
+    ],
+    "Hays County Sheriff's Office": [
+      "Hays"
+    ],
+    "McLennan County Sheriff's Office": [
+      "McLennan"
+    ],
+    "Burnet County Sheriff's Office": [
+      "Burnet"
+    ]
+  },
+  "timezone": "America/Chicago",
+  "county_source_review": {
+    "Coryell": [
+      "https://coryellcountysheriff.com/feed/",
+      "Sheriff RSS returned HTTP 406 to the scheduled client. Copperas Cove bulletins are active."
+    ],
+    "Bell": [
+      "https://www.bellcountytx.com/county_government/sheriff/bell_county_jail.php",
+      "Killeen and Temple newsrooms are active. The county jail inquiry remains unavailable."
+    ],
+    "Lampasas": [
+      "https://www.lampasas.org/160/Police",
+      "Police department page and city RSS checked. No recurring police release feed found."
+    ],
+    "Travis": [
+      "https://www.tcsheriff.org/about/media/press-releases",
+      "Travis Sheriff press releases and Austin Police newsroom are active."
+    ],
+    "Williamson": [
+      "https://www.roundrocktexas.gov/news/?_department=police",
+      "Round Rock Police newsroom is active. Its coverage includes Williamson and Travis."
+    ],
+    "McLennan": [
+      "https://www.mclennan.gov/rss.aspx",
+      "The official Sheriff alert feed is reachable and enabled."
+    ],
+    "Falls": [
+      "https://www.co.falls.tx.us/page/Sheriff",
+      "Sheriff’s page found. No dedicated releasable news or arrest feed found."
+    ],
+    "Hays": [
+      "https://www.hayscountytx.gov/851/Press-Release",
+      "Sheriff press releases are active. San Marcos municipal RSS returned HTTP 404 to the scheduled client."
+    ],
+    "Burnet": [
+      "https://www.burnetcountytexas.org/1192/Sheriffs-Office",
+      "The county news feed is enabled for explicitly sheriff-attributed posts."
+    ],
+    "Bosque": [
+      "https://www.bosquecounty.gov/179/County-Sheriff",
+      "County and Sheriff pages found. No dated police or sheriff feed found."
+    ],
+    "Hamilton": [
+      "https://www.hamiltoncountytx.gov/174/Sheriff",
+      "Sheriff’s page and county RSS directory found. No dedicated sheriff release feed found."
+    ],
+    "Mills": [
+      "https://www.millscountysheriff.org/",
+      "Sheriff’s site found. No dated press-release feed found."
+    ]
   }
 }
