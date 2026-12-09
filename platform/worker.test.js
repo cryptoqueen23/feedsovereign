@@ -177,3 +177,45 @@ test('checkout rejects live credentials and only accepts the signed-in reader’
   await billing(confirmation.clone(), env, actor, confirmationResponse(actor.email));
   assert.equal(await env.DB.prepare('SELECT tier FROM subscriptions WHERE email = ?').bind(actor.email).first(), undefined);
 });
+
+test('cutover admits a signed Python projection and gates direct article URLs', async () => {
+  const { createHmac } = await import('node:crypto');
+  const env = { DB: database(), EDITORIAL_BRIDGE_SECRET: 'test-key-only'.repeat(4), REGIONAL_INPUT: 'bridge' };
+  const stamp = Date.now();
+  const xml = '<rss><channel><item><title>Cutover story</title><link>https://police.example.gov/news</link><guid>stable-cutover</guid></item></channel></rss>';
+  const send = (at, feed) => {
+    const body = JSON.stringify({ records: [], publication: feed });
+    return route(new Request(origin + '/internal/editorial-snapshot', {
+      method: 'POST', body,
+      headers: {
+        'X-Editorial-Timestamp': String(at),
+        'X-Editorial-Signature': createHmac('sha256', env.EDITORIAL_BRIDGE_SECRET)
+          .update(at + '.' + body).digest('hex'),
+      },
+    }), env);
+  };
+  assert.equal((await (await send(stamp, xml)).json()).accepted, true);
+  const story = await env.DB.prepare('SELECT id, title FROM articles').first();
+  assert.equal(story.title, 'Cutover story');
+  const publicArticle = '/articles/'+story.id;
+  assert.equal((await route(request(publicArticle), env)).status, 404);
+  const feed = async () => (await route(request('/feeds/platform.xml'), env)).text();
+  assert.doesNotMatch(await feed(), /Cutover story/);
+  await env.DB.prepare('UPDATE articles SET available_since = ?')
+    .bind(new Date(stamp - 901000).toISOString()).run();
+  assert.match(await feed(), new RegExp(story.id));
+  assert.equal((await route(request(publicArticle), env)).status, 200);
+  assert.equal((await (await send(stamp - 1, xml.replace('Cutover story', 'Stale replay'))).json()).accepted, false);
+  assert.doesNotMatch(await feed(), /Stale replay/);
+  await route(request('/admin/actions', { action: 'suppress', target: story.id }), env, owner);
+  assert.equal((await (await send(stamp + 1, xml.replace('Cutover story', 'Corrected story'))).json()).accepted, true);
+  assert.doesNotMatch(await feed(), /Corrected story/);
+  assert.equal((await route(request(publicArticle), env)).status, 404);
+  await route(request('/admin/actions', { action: 'restore', target: story.id }), env, owner);
+  assert.match(await feed(), /Corrected story/);
+  await runCollection(env.DB, async source => {
+    assert.equal(Boolean(source.trustedPublication), false);
+    return [];
+  }, env.REGIONAL_INPUT);
+  assert.match(await feed(), /Corrected story/);
+});

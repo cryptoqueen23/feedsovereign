@@ -5,7 +5,7 @@ This runbook provisions the pilot on the owner's Cloudflare account. GitHub Page
 ## Owner authorization
 
 1. Sign in or create a free Cloudflare account in the Cloudflare dashboard. Complete login and verification in Cloudflare. Keep passwords, MFA codes and API tokens out of chat and Git.
-2. From a private owner-controlled terminal in this directory, run `npm ci` and `npx wrangler login`. Approve the browser authorization for the intended account. Run `npx wrangler whoami` and confirm the account before creating resources. To delegate, grant access through Cloudflare account membership or use an account-scoped API token stored in the executor's secret manager. Restrict it to this account and the Workers Scripts, D1 and required hostname deployment permissions. Have the owner configure Access separately.
+2. The deployer can start Wrangler’s device flow with `npx wrangler login --device` and give the owner the official Cloudflare verification link and one-time user code. The owner can approve that request in a phone browser. The terminal remains with the deployer. Run `npx wrangler whoami` and confirm the account before creating resources. To delegate, grant access through Cloudflare account membership or use an account-scoped API token stored in the executor's secret manager. Restrict it to this account and the Workers Scripts, D1 and required hostname deployment permissions. Have the owner configure Access separately.
 3. Run `npx wrangler d1 create feedsovereign-platform`. Copy `wrangler.toml` to `.wrangler-production.toml` and replace its all-zero database UUID. Add the approved custom hostname on a Cloudflare-managed zone. For example:
 
    ```toml
@@ -27,3 +27,17 @@ This runbook provisions the pilot on the owner's Cloudflare account. GitHub Page
 ## Backup and rollback
 
 Before applying later migrations, record a D1 Time Travel bookmark and an active Worker deployment version. Export a private backup with `umask 077` and `npx wrangler d1 export DB --remote --config .wrangler-production.toml --output /path/to/private-backup.sql`. Store it encrypted with restricted access. It contains private review and account data. Verify restoration against a separate private test database. Use `npx wrangler rollback VERSION_ID --config .wrangler-production.toml` to return to a compatible Worker. A database restore requires a separate explicit owner decision because it discards later data. To pause the bridge, remove its GitHub environment URL and secret together. GitHub Pages remains the fallback during the pilot.
+
+## Controlled cutover
+
+Leave both switches unset while validating the Worker. Prepare access on the permanent hostname and verify free and subscriber routes. Review existing public endpoints and assume everything previously served or committed remains accessible to archives or caches.
+
+For cutover, first set Worker `REGIONAL_INPUT=bridge`, then set the GitHub repository Actions variable `FEEDSOVEREIGN_CUTOVER=1`. Do this when no legacy publication job is running. Run one GitHub build and verify that:
+
+- The signed bridge publishes the existing Python-approved RSS projection and stores review data privately. The RSS projection includes summaries and stable GUIDs. It omits official images and full legacy article markup. The Worker exposes new hosted story links behind the same release gate as RSS and API.
+- GitHub skips new generated-content commits, Pages artifacts and PR preview builds. The current Pages site remains a frozen historical fallback. Editorial exclusions are still committed.
+- A freshly generated test story is missing from Pages, the anonymous early RSS/API and its direct Worker article URL, and is visible at the appropriate release time. Confirm corrections and suppression persist. Legacy URLs cannot expose newly embargoed material through the standard build once the freeze is enabled. Third-party sources and old public content remain independently accessible.
+
+Keep paid checkout disabled. If the Worker fails before public acceptance, leave the archive intact and remove the bridge switch only after explicitly deciding to resume legacy publication. Clearing the GitHub freeze allows future builds to publish public material immediately again. Logs, backups and caches cannot retract information already released.
+
+Use Cloudflare’s Worker **Metrics** and D1 **Metrics** views to check invocations, CPU errors, requests and row totals. Compare them to the account's plan daily during the pilot and before expanding collection. Do not upgrade to address an overage automatically.
