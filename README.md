@@ -122,10 +122,10 @@ Archived article updates use the reviewed bulletin date and require that the
 official PDF is still accessible. Previously distributed copies or images
 cached by downstream services may require removal there.
 
-An actual Content360 import must confirm that the headline, description,
+An actual RSS import must confirm that the headline, description,
 article URL and image arrive together. RSS tests validate the outgoing
 payload. Facebook post formatting and previously scheduled posts depend on
-Content360's settings. Coryell's public roster display does not establish
+the receiving application's settings. Coryell's public roster display does not establish
 automated provider access or image republication permission.
 
 ### Regional publication categories
