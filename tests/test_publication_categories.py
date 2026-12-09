@@ -15,8 +15,9 @@ class PublicationTests(unittest.TestCase):
         coverage = {"agency": "Copperas Cove Police Department"}
         outside = {"agency": "Austin Police Department"}
         items = [known, coverage, outside]
-        self.assertEqual(list(county_entries(items, "Coryell")), [coverage])
-        self.assertEqual(list(county_entries(items, "Lampasas")), [known, coverage])
+        # Multi-county agency coverage alone does not establish incident location.
+        self.assertEqual(list(county_entries(items, "Coryell")), [])
+        self.assertEqual(list(county_entries(items, "Lampasas")), [known])
         self.assertEqual(list(county_entries(items, "Travis")), [])
         self.assertEqual(county_slug("McLennan"), "county-mclennan")
 
