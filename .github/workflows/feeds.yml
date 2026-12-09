@@ -62,7 +62,15 @@ jobs:
       - run: python scripts/build_feeds.py
         env:
           FEEDSOVEREIGN_BULLETIN_BACKFILL_DAYS: ${{ inputs.bulletin_backfill_days || '0' }}
+          FEEDSOVEREIGN_EDITORIAL_DIR: ${{ runner.temp }}/feedsovereign-editorial
           FEEDSOVEREIGN_BOOKING_EVIDENCE: ${{ secrets.FEEDSOVEREIGN_BOOKING_EVIDENCE }}
+      - name: Synchronize the private editorial snapshot
+        continue-on-error: true
+        run: python scripts/send_editorial_snapshot.py
+        env:
+          FEEDSOVEREIGN_EDITORIAL_DIR: ${{ runner.temp }}/feedsovereign-editorial
+          FEEDSOVEREIGN_BRIDGE_URL: ${{ secrets.FEEDSOVEREIGN_BRIDGE_URL }}
+          FEEDSOVEREIGN_BRIDGE_SECRET: ${{ secrets.FEEDSOVEREIGN_BRIDGE_SECRET }}
       - name: Store last generated feed in repository
         run: |
           git config user.name 'github-actions[bot]'

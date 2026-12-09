@@ -7,7 +7,9 @@ import { identity, route, runCollection } from './worker.js';
 
 function database() {
   const sqlite = new DatabaseSync(':memory:');
-  sqlite.exec(readFileSync(new URL('./migrations/0001_collection.sql', import.meta.url), 'utf8'));
+  for (const file of ['0001_collection.sql', '0002_bridge_and_entitlements.sql']) {
+    sqlite.exec(readFileSync(new URL('./migrations/' + file, import.meta.url), 'utf8'));
+  }
   const db = {
     prepare(sql) {
       function bind(...args) {
@@ -79,6 +81,7 @@ test('collector persists decisions; failed and empty sources stay distinct; priv
     return source.trustedPublication ? [entry] : [{ ...entry, title: 'Private candidate' }, { ...entry, title: 'Private candidate' }];
   };
   assert.equal(await runCollection(env.DB, collect), true);
+  await env.DB.prepare("UPDATE articles SET available_since = '2026-01-01T00:00:00.000Z' WHERE state = 'published'").run();
   const publicRSS = async () => (await route(request('/feeds/platform.xml'), env)).text();
   assert.match(await publicRSS(), /<guid isPermaLink="false">stable<\/guid>/);
   assert.doesNotMatch(await publicRSS(), /Private candidate/);
@@ -99,4 +102,78 @@ test('collector persists decisions; failed and empty sources stay distinct; priv
   assert.equal(snapshot.activity.length, 2);
   assert.equal(snapshot.health.find(row => row.id === 'regional').status, 'empty');
   assert.equal(snapshot.health.find(row => row.id === 'roundrock').succeeded_at, null);
+});
+
+test('RSS and API apply the same delay to direct requests for each tier', async () => {
+  const env = { DB: database() };
+  await runCollection(env.DB, async source => source.trustedPublication ? [entry] : []);
+  const setAge = seconds => env.DB.prepare('UPDATE articles SET available_since = ?')
+    .bind(new Date(Date.now() - seconds * 1000).toISOString()).run();
+  const paths = ['/feeds/platform.xml', '/api/articles'];
+  const contains = async (path, actor) => (await (await route(request(path), env, async () => actor)).text()).includes(entry.title);
+  const tiers = [
+    [null, 900], [{ role: 'reader', tier: 'premium' }, 300], [{ role: 'reader', tier: 'professional' }, 60],
+    [{ role: 'administrator' }, 30], [{ role: 'owner' }, 30],
+  ];
+  for (const [actor, seconds] of tiers) {
+    await setAge(seconds - 5);
+    for (const path of paths) assert.equal(await contains(path, actor), false);
+    await setAge(seconds + 5);
+    for (const path of paths) assert.equal(await contains(path, actor), true);
+  }
+  assert.equal((await route(request('/account/api/articles'), env)).status, 403);
+});
+
+test('signed Python-compatible snapshots stay private and cannot be replaced by replay', async () => {
+  const { createHmac } = await import('node:crypto');
+  const env = { DB: database(), EDITORIAL_BRIDGE_SECRET: 'test-key-only'.repeat(4) };
+  const stamp = Date.now();
+  const content = JSON.stringify({ records: [{ article_id: 'a'.repeat(24), name_status: 'Private candidate' }] });
+  const send = (at, body, sign = true) => route(new Request(origin + '/internal/editorial-snapshot', {
+    method: 'POST', body,
+    headers: {
+      'X-Editorial-Timestamp': String(at),
+      'X-Editorial-Signature': createHmac('sha256', sign ? env.EDITORIAL_BRIDGE_SECRET : 'wrong')
+        .update(at + '.' + body).digest('hex'),
+    },
+  }), env);
+  assert.equal((await send(stamp, content, false)).status, 403);
+  assert.equal((await send(stamp - 400000, content)).status, 403);
+  assert.equal((await (await send(stamp, content)).json()).accepted, true);
+  assert.equal((await (await send(stamp - 1, '{"records":[]}')).json()).accepted, false);
+  const privateData = await (await route(request('/admin/data'), env, owner)).json();
+  assert.equal(privateData.editorial[0].name_status, 'Private candidate');
+  assert.doesNotMatch(await (await route(request('/feeds/platform.xml'), env)).text(), /Private candidate/);
+  assert.equal((await route(request('/admin/data'), env, async () => ({ role: 'reader' }))).status, 403);
+});
+
+test('checkout rejects live credentials and only accepts the signed-in reader’s completed test session', async () => {
+  const { billing } = await import('./billing.js');
+  const env = { DB: database(), STRIPE_TEST_SECRET: 'sk_live_notallowed', STRIPE_PRO_TEST_PRICE: 'price_Pro' };
+  const actor = { role: 'reader', tier: 'free', email: 'reader@example.org' };
+  const checkout = request('/account/billing/test-checkout', { tier: 'professional' });
+  assert.equal((await billing(checkout.clone(), env, actor)).status, 503);
+  env.STRIPE_TEST_SECRET = 'sk_test_mock';
+  const calls = [];
+  const fakeStripe = async (url, options) => {
+    calls.push([url, options]);
+    if (url.endsWith('price_Pro')) return Response.json({
+      livemode:false, active:true, currency:'usd', unit_amount:1999, recurring:{interval:'month',interval_count:1},
+    });
+    return Response.json({ livemode:false, url:'https://checkout.stripe.com/c/pay/example' });
+  };
+  assert.equal((await billing(checkout.clone(), env, actor, fakeStripe)).status, 200);
+  assert.equal(calls[1][1].body.get('line_items[0][price]'), 'price_Pro');
+  const end = Math.floor(Date.now() / 1000) + 86400;
+  const confirmation = request('/account/billing/test-confirm', { session:'cs_test_Example' });
+  const confirmationResponse = email => async () => Response.json({
+    livemode:false, client_reference_id:email, mode:'subscription', status:'complete', payment_status:'paid',
+    subscription:{livemode:false,status:'active',items:{data:[{quantity:1,current_period_end:end,price:{id:'price_Pro'}}]}},
+  });
+  assert.equal((await billing(confirmation.clone(), env, actor, confirmationResponse('other@example.org'))).status, 403);
+  assert.equal((await billing(confirmation.clone(), env, actor, confirmationResponse(actor.email))).status, 200);
+  assert.equal((await env.DB.prepare('SELECT tier FROM subscriptions WHERE email = ?').bind(actor.email).first()).tier, 'professional');
+  await env.DB.prepare('DELETE FROM subscriptions WHERE email = ?').bind(actor.email).run();
+  await billing(confirmation.clone(), env, actor, confirmationResponse(actor.email));
+  assert.equal(await env.DB.prepare('SELECT tier FROM subscriptions WHERE email = ?').bind(actor.email).first(), undefined);
 });

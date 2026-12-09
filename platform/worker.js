@@ -1,11 +1,19 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { collectSource, SourceFormatError, sources } from './adapters.js';
+import { billing } from './billing.js';
+import { reader } from './reader.js';
+import { receiveSnapshot } from './bridge.js';
 import { dashboard } from './dashboard.js';
 
 const issuerKeys = new Map();
 const json = (value, status = 200) => Response.json(value, {
   status, headers: { 'Cache-Control': 'no-store' },
 });
+const delaySeconds = { owner: 30, administrator: 30, professional: 60, premium: 300, free: 900 };
+export function availabilityCutoff(actor, at = Date.now()) {
+  const seconds = delaySeconds[actor?.role] ?? delaySeconds[actor?.tier] ?? delaySeconds.free;
+  return new Date(at - seconds * 1000).toISOString();
+}
 const now = () => new Date().toISOString();
 const field = (value, size) => typeof value === 'string' ? value.trim().slice(0, size) : '';
 const escape = value => String(value).replace(/[&<>"']/g, char => ({
@@ -29,7 +37,10 @@ export async function identity(request, env, verify = jwtVerify) {
     if (!email) return null;
     if (email === env.OWNER_EMAIL.toLowerCase()) return { email, role: 'owner' };
     const admin = await env.DB.prepare('SELECT email FROM administrators WHERE email = ?').bind(email).first();
-    return admin ? { email, role: 'administrator' } : null;
+    if (admin) return { email, role: 'administrator' };
+    const subscription = await env.DB.prepare('SELECT tier FROM subscriptions WHERE email = ? AND expires_at > ?')
+      .bind(email, now()).first();
+    return { email, role: 'reader', tier: subscription?.tier ?? 'free' };
   } catch {
     return null;
   }
@@ -75,14 +86,14 @@ export async function runCollection(db, collect = collectSource) {
       const writes = [];
       for (const item of items) {
         writes.push(db.prepare(`
-          INSERT INTO articles (id, source_id, original_guid, title, summary, link, published_at, state, collected_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+          INSERT INTO articles (id, source_id, original_guid, title, summary, link, published_at, state, collected_at, available_since)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(id) DO UPDATE SET
             title = excluded.title, summary = excluded.summary, link = excluded.link,
             published_at = excluded.published_at, collected_at = excluded.collected_at
           WHERE articles.source_id = 'regional' OR articles.state = 'review'
         `).bind(await articleId(row.id, item.key), row.id, source.trustedPublication ? item.key : null, item.title, item.summary, item.link,
-          item.published, source.trustedPublication ? 'published' : 'review', checked));
+          item.published, source.trustedPublication ? 'published' : 'review', checked, source.trustedPublication ? checked : null));
       }
       writes.push(db.prepare(`
         UPDATE sources SET status = ?, checked_at = ?, succeeded_at = ?, item_count = ?,
@@ -123,8 +134,8 @@ async function mutate(env, actor, body) {
       return json({ error: 'Enter a reviewed general public notice' }, 400);
     }
     statement = env.DB.prepare(
-      "UPDATE articles SET state = 'published', title = ?, summary = ? WHERE id = ? AND state = 'review'"
-    ).bind(title, summary, target);
+      "UPDATE articles SET state = 'published', title = ?, summary = ?, available_since = ? WHERE id = ? AND state = 'review'"
+    ).bind(title, summary, now(), target);
   } else if (body.action === 'enable_source' || body.action === 'disable_source') {
     if (!Object.hasOwn(sources, target)) return json({ error: 'Unknown source' }, 400);
     statement = env.DB.prepare('UPDATE sources SET enabled = ?, retry_at = NULL WHERE id = ?')
@@ -137,6 +148,21 @@ async function mutate(env, actor, body) {
     statement = body.action === 'add_admin'
       ? env.DB.prepare('INSERT OR IGNORE INTO administrators VALUES (?)').bind(target)
       : env.DB.prepare('DELETE FROM administrators WHERE email = ?').bind(target);
+  } else if (body.action === 'set_subscription' || body.action === 'remove_subscription') {
+    if (actor.role !== 'owner') return json({ error: 'Owner role required' }, 403);
+    if (target !== target.toLowerCase() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target)) {
+      return json({ error: 'Invalid reader address' }, 400);
+    }
+    if (body.action === 'remove_subscription') {
+      statement = env.DB.prepare('DELETE FROM subscriptions WHERE email = ?').bind(target);
+    } else {
+      if (!['professional', 'premium'].includes(body.tier) || !Number.isInteger(body.days) ||
+          body.days < 1 || body.days > 31) return json({ error: 'Invalid test subscription' }, 400);
+      const expires = new Date(Date.now() + body.days * 86400000).toISOString();
+      statement = env.DB.prepare(`INSERT INTO subscriptions VALUES (?, ?, ?)
+        ON CONFLICT(email) DO UPDATE SET tier = excluded.tier, expires_at = excluded.expires_at`)
+        .bind(target, body.tier, expires);
+    }
   } else if (body.action === 'refresh') {
     await audit('requested_refresh').run();
     return json({ started: await runCollection(env.DB) });
@@ -152,34 +178,53 @@ async function mutate(env, actor, body) {
 
 export async function route(request, env, authenticate = identity) {
   const url = new URL(request.url);
-  if (url.pathname === '/feeds/platform.xml' && request.method === 'GET') {
+  if (url.pathname === '/internal/editorial-snapshot' && request.method === 'POST') {
+    return receiveSnapshot(request, env);
+  }
+  const account = url.pathname.startsWith('/account/');
+  const accountPath = account ? url.pathname.slice('/account'.length) : url.pathname;
+  const subscriber = account ? await authenticate(request, env) : null;
+  if (account && !subscriber) return json({ error: 'Reader sign-in required' }, 403);
+  if (account && ['/billing/test-checkout', '/billing/test-confirm'].includes(accountPath)) {
+    return billing(request, env, subscriber);
+  }
+  if (accountPath === '/reader' && request.method === 'GET') return reader(account);
+  if ((accountPath === '/api/articles' || url.pathname === '/feeds/platform.xml' ||
+       url.pathname === '/account/feed.xml') && request.method === 'GET') {
+    const actor = account ? subscriber : await authenticate(request, env);
     const { results } = await env.DB.prepare(
       `SELECT a.id, a.original_guid, a.title, a.summary, a.link, a.published_at
       FROM articles a JOIN sources s ON a.source_id = s.id
       WHERE a.state = 'published' AND (a.source_id != 'regional' OR a.collected_at = s.succeeded_at)
+        AND a.available_since <= ?
       ORDER BY a.published_at DESC, a.id LIMIT 60`
-    ).all();
+    ).bind(availabilityCutoff(actor)).all();
+    if (accountPath === '/api/articles') return json({ articles: results });
     return new Response(renderFeed(results, url.origin), {
-      headers: { 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'public, max-age=60' },
+      headers: { 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'private, no-store' },
     });
   }
   if (!['/admin', '/admin/data', '/admin/actions'].includes(url.pathname)) return json({ error: 'Not found' }, 404);
   const actor = await authenticate(request, env);
-  if (!actor) return json({ error: 'Authorization required' }, 403);
+  if (!actor || !['owner', 'administrator'].includes(actor.role)) return json({ error: 'Authorization required' }, 403);
   if (url.pathname === '/admin' && request.method === 'GET') {
     return dashboard();
   }
   if (url.pathname === '/admin/data' && request.method === 'GET') {
-    const [timeline, review, health, activity, admins] = await env.DB.batch([
+    const [timeline, review, health, activity, admins, snapshot, subscriptions] = await env.DB.batch([
       env.DB.prepare("SELECT * FROM articles WHERE state != 'review' ORDER BY published_at DESC, id LIMIT 100"),
       env.DB.prepare("SELECT * FROM articles WHERE state = 'review' ORDER BY collected_at DESC, id LIMIT 100"),
       env.DB.prepare('SELECT * FROM sources ORDER BY id'),
       env.DB.prepare('SELECT * FROM activity ORDER BY id DESC LIMIT 50'),
       env.DB.prepare(actor.role === 'owner' ? 'SELECT email FROM administrators ORDER BY email' :
         'SELECT email FROM administrators WHERE 0'),
+      env.DB.prepare('SELECT received_at, records_json FROM editorial_snapshot WHERE id = 1'),
+      env.DB.prepare(actor.role === 'owner' ? 'SELECT * FROM subscriptions ORDER BY email' :
+        'SELECT * FROM subscriptions WHERE 0'),
     ]);
     return json({ actor, timeline: timeline.results, review: review.results, health: health.results,
-      activity: activity.results, admins: admins.results });
+      activity: activity.results, admins: admins.results, subscriptions: subscriptions.results,
+      editorial: snapshot.results[0] ? JSON.parse(snapshot.results[0].records_json) : [] });
   }
   if (url.pathname === '/admin/actions' && request.method === 'POST') {
     if (request.headers.get('Origin') !== url.origin ||
