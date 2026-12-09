@@ -21,6 +21,8 @@
     "Copperas Cove Police Department": ["Coryell", "Bell", "Lampasas"],
     "Killeen Police Department": ["Bell"],
     "Temple Police Department": ["Bell"],
-    "Travis County Sheriff's Office": ["Travis"]
+    "Travis County Sheriff's Office": ["Travis"],
+    "Round Rock Police Department": ["Williamson", "Travis"],
+    "Hays County Sheriff's Office": ["Hays"]
   }
 }
