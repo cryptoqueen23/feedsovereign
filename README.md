@@ -227,3 +227,21 @@ report and name match. Enter either `age_at_arrest` or
 person as an adult at the time of arrest. Booking numbers and photos remain
 optional for name publication. An approved photo still requires an official
 booking identifier, matching photo identifier, and republication permission.
+
+### Regional newsroom coverage
+
+The public safety news feed also monitors the official
+[Round Rock Police newsroom](https://www.roundrocktexas.gov/news/?_department=police)
+and [Hays County Sheriff RSS](https://www.hayscountytx.gov/RSSFeed.aspx?ModID=1&CID=Sheriffs-Office-News-8).
+The Williamson and Hays county feeds include these agencies when a release
+qualifies. San Marcos municipal RSS returned HTTP 404 to the application
+client during verification and was left outside the scheduled build. The Travis feed
+can also include Round Rock coverage when the incident county is unspecified,
+because Round Rock spans both counties. A source with no qualifying recent
+release produces no new items.
+
+Austin Police newsroom releases can state enough information to verify an
+adult arrest independently of the public-data API. Embedded news images
+still require an official identity match and explicit reuse permission.
+The Austin Police Public Information Office and release checked for this
+integration did not document that permission.

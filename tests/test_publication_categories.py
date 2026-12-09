@@ -5,7 +5,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from austin_arrests import case_items
-from regional_sources import read_austin_news
+from regional_sources import read_austin_news, read_round_rock, release_topic
 from publication import county_entries, county_slug
 
 
@@ -34,6 +34,35 @@ class PublicationTests(unittest.TestCase):
         self.assertNotIn("subject_gender", str(result))
         updated, = list(case_items([dict(row, arrest_charges="Corrected charges")], date(2026, 12, 8)))
         self.assertEqual(result["url"], updated["url"])
+
+    def test_round_rock_only_reads_police_cards_from_filtered_listing(self):
+        page = b"""
+        <div class="facetwp-template"><article class="department-category-police">
+            <p class="elementor-post__title"><a href="/news/police-update/">Police update</a></p>
+            <span class="elementor-post-date">December 3, 2026</span>
+        </article></div>
+        <article class="department-category-police">
+            <p class="elementor-post__title"><a href="/news/footer-card/">Footer card</a></p>
+            <span class="elementor-post-date">December 4, 2026</span>
+        </article>
+        """
+        title, url, published = next(read_round_rock(page))
+        self.assertEqual(title, "Police update")
+        self.assertEqual(url, "https://www.roundrocktexas.gov/news/police-update/")
+        self.assertEqual(published.date(), date(2026, 12, 3))
+        self.assertEqual(len(list(read_round_rock(page))), 1)
+
+    def test_public_safety_policy_and_custody_releases_are_eligible(self):
+        self.assertEqual(
+            release_topic("Round Rock Police Department discontinues use of Flock Safety technology"),
+            "Discontinued use of Flock Safety technology",
+        )
+        self.assertEqual(
+            release_topic("Hays County Sheriff’s Office Investigating Custodial Death"),
+            "Death in custody",
+        )
+        self.assertEqual(release_topic("Man arrested in connection with theft"), "reported arrest")
+        self.assertIsNone(release_topic("Holiday events in Round Rock"))
 
     def test_austin_news_parses_original_link_and_publication_date(self):
         html = b"""

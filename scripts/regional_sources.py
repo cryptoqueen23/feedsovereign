@@ -4,6 +4,7 @@ import calendar
 from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 import re
+from zoneinfo import ZoneInfo
 from urllib.parse import urljoin, urlsplit
 
 from bs4 import BeautifulSoup
@@ -14,6 +15,10 @@ COPPERAS = "Copperas Cove Police Department"
 KILLEEN = "Killeen Police Department"
 TEMPLE = "Temple Police Department"
 AUSTIN = "Austin Police Department"
+ROUND_ROCK = "Round Rock Police Department"
+HAYS_SHERIFF = "Hays County Sheriff's Office"
+ROUND_ROCK_NEWS = "https://www.roundrocktexas.gov/news/?_department=police"
+HAYS_RSS = "https://www.hayscountytx.gov/RSSFeed.aspx?ModID=1&CID=Sheriffs-Office-News-8"
 AUSTIN_NEWS = "https://www.austintexas.gov/police/news"
 KILLEEN_RSS = "https://killeenpdnews.com/feed/"
 TEMPLE_NEWS = "https://www.templetx.gov/newslist.php"
@@ -33,6 +38,8 @@ SOURCES = {
     KILLEEN: (KILLEEN_RSS, "public_rss"),
     TEMPLE: (TEMPLE_NEWS, "public_html"),
     AUSTIN: (AUSTIN_NEWS, "public_html"),
+    ROUND_ROCK: (ROUND_ROCK_NEWS, "public_html"),
+    HAYS_SHERIFF: (HAYS_RSS, "public_rss"),
 }
 CRIME = re.compile(r"\b(arrests?|arrested|charged|shootings?|homicides?|robbery|burglary|investigate[sd]? a death)\b", re.I)
 
@@ -82,11 +89,47 @@ def read_austin_news(content):
             )
 
 
+def read_round_rock(content):
+    page = BeautifulSoup(content, "html.parser")
+    cards = page.select(".facetwp-template article.department-category-police")
+    if not cards:
+        raise ValueError("Expected the Round Rock Police newsroom listing")
+    for card in cards:
+        title = card.select_one(".elementor-post__title a[href]")
+        date = card.select_one(".elementor-post-date")
+        if title is None or date is None:
+            continue
+        try:
+            published = datetime.strptime(date.get_text(strip=True), "%B %d, %Y")
+        except ValueError:
+            continue
+        yield (
+            title.get_text(" ", strip=True), urljoin(ROUND_ROCK_NEWS, title["href"]),
+            published.replace(tzinfo=ZoneInfo("America/Chicago")),
+        )
+
+
+def release_topic(title):
+    if re.search(r"\bpolice department\b.*\bdiscontinues use of flock safety technology\b", title, re.I):
+        return "Discontinued use of Flock Safety technology"
+    if re.search(r"\b(?:custodial death|death in custody)\b", title, re.I):
+        return "Death in custody"
+    match = CRIME.search(title)
+    if not match:
+        return None
+    label = match[0].lower()
+    if label in {"arrest", "arrests", "arrested"}:
+        return "reported arrest"
+    return "reported charges" if label == "charged" else label
+
+
 def regional_news(now, report):
     seen = set()
     for agency, source, parse in (
         (KILLEEN, KILLEEN_RSS, read_killeen), (TEMPLE, TEMPLE_NEWS, read_temple),
         (AUSTIN, AUSTIN_NEWS, read_austin_news),
+        (ROUND_ROCK, ROUND_ROCK_NEWS, read_round_rock),
+        (HAYS_SHERIFF, HAYS_RSS, read_killeen),
     ):
         count = 0
         try:
@@ -96,20 +139,16 @@ def regional_news(now, report):
             if urlsplit(response.url).hostname != host:
                 raise ValueError("Unexpected news source host")
             for title, url, date in parse(response.content):
-                topic = CRIME.search(title)
+                topic = release_topic(title)
                 target = urlsplit(url)
                 if (url in seen or topic is None or target.scheme != "https" or target.hostname != host
                         or not now - timedelta(days=14) <= date <= now):
                     continue
                 seen.add(url)
                 count += 1
-                label = topic[0].lower()
-                if label in {"arrest", "arrests", "arrested"}:
-                    label = "reported arrest"
-                elif label == "charged":
-                    label = "reported charges"
+                label = topic
                 yield dict(
-                    title=f"{agency} | {label.capitalize()}", url=url,
+                    title=f"{agency} | {label[0].upper() + label[1:]}", url=url,
                     summary=f"Official {agency} release. Read the source for the reported details.",
                     date=format_datetime(date), image=None, category="Public safety news", agency=agency,
                     published_at=date, publication_topic=label,
