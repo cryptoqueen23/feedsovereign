@@ -379,6 +379,10 @@ def build_public_safety(directory, rss, *, category_health=None):
     pages = directory.parent / "incidents"
     pages.mkdir(parents=True, exist_ok=True)
     base = "https://cryptoqueen23.github.io/feedsovereign/incidents/"
+    from exclusions import excluded
+    entries = [item for item in entries if not excluded(item["url"], item.get("guid"), base + hashlib.sha256(item.get("guid", item["url"]).encode()).hexdigest()[:24] + ".html")]
+    for archived in pages.glob("*.html"):
+        if excluded(base + archived.name): archived.unlink()
     placeholders = PlaceholderLibrary(directory.parent)
     published_photos = prepare_photos(entries, directory.parent, placeholders)
     brand = html.escape(PUBLICATION["brand"])
