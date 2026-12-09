@@ -35,6 +35,7 @@ jobs:
       - run: python scripts/build_feeds.py
         env:
           FEEDSOVEREIGN_BULLETIN_BACKFILL_DAYS: ${{ inputs.bulletin_backfill_days || '0' }}
+          FEEDSOVEREIGN_ADVERTISING: ${{ secrets.FEEDSOVEREIGN_ADVERTISING }}
           FEEDSOVEREIGN_BOOKING_EVIDENCE: ${{ secrets.FEEDSOVEREIGN_BOOKING_EVIDENCE }}
       - name: Store last generated feed in repository
         run: |

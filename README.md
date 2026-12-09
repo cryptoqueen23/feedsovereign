@@ -245,3 +245,36 @@ adult arrest independently of the public-data API. Embedded news images
 still require an official identity match and explicit reuse permission.
 The Austin Police Public Information Office and release checked for this
 integration did not document that permission.
+
+### County coverage and sponsored feeds
+
+County cards on the source-health dashboard show arrest articles, the number
+with verified adult names, blotter items, and public safety news separately.
+Arrest articles are a subset of published categories. An agency's coverage
+can span county feeds, so county totals may overlap. The source review lists
+the official source checked for each configured county, including counties
+with empty feeds. Configure additional counties and agency coverage in
+`publication.json` without adding another application.
+
+Launch the private advertising dashboard with
+`python scripts/advertising_dashboard.py` and open
+`http://127.0.0.1:8766/` on that computer. Create an advertiser and a campaign
+with a publicly hosted HTTPS image, its MIME type and exact byte length,
+destination, inclusive start and expiration dates, USD price and optional
+county targeting. Campaigns must be enabled to publish. No billing is initiated.
+Contact details and prices stay in the git-ignored `.advertising/campaigns.json`.
+
+For GitHub Pages, supply the saved plan as the `FEEDSOVEREIGN_ADVERTISING`
+secret. With no plan, sponsored feeds are empty. Subscribe to
+`feeds/sponsored.xml` for a regional campaign or
+`feeds/sponsored-county-<county>.xml` for a targeted campaign. The RSS title,
+description and category label items as sponsored. JPEG, PNG and WebP assets
+use Media RSS and standard enclosures. Only the advertising feeds contain ads.
+
+The default cap is one new sponsored item per publication calendar day in
+America/Chicago. The build records allocated slots and rotates eligible
+campaigns across days. Revoking a campaign removes it from the feed while
+keeping that day's slot consumed. Regional and county copies share one GUID.
+Use one advertising feed per downstream campaign to avoid double-posting in
+systems that deduplicate per subscription. The feed format is tested locally.
+End-to-end Content360 posting requires an active workspace and campaign.

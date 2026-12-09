@@ -452,14 +452,24 @@ def build_public_safety(directory, rss, *, category_health=None):
         slug = county_slug(PUBLICATION["region"]).removeprefix("county-") + "-" + category.lower().replace(" ", "-")
         category_rows.append(write_feed(directory, rss, PUBLICATION["region"] + " " + category.title(), slug, category_entries, now))
     for county in PUBLICATION["county_feeds"]:
-        category_rows.append(write_feed(
+        local = list(county_entries(entries, county))
+        county_health = write_feed(
             directory, rss,
             PUBLICATION.get("county_feed_titles", {}).get(county, f"{county} County Public Safety"),
             county_slug(county),
-            list(county_entries(entries, county)), now,
+            local, now,
             channel_description=f"Public safety reporting for {county} County. Includes agencies serving "
                                 "the county when an incident’s county is unspecified.",
-        ))
+        )
+        county_health["county"] = county
+        county_health["content_counts"] = {
+            "verified_arrests": sum(item.get("category") == "Verified arrests" for item in local),
+            "reported_arrests": sum(bool(item.get("arrest_article")) for item in local),
+            "police_blotters": sum(item.get("category") == "Police blotters" for item in local),
+            "public_safety_news": sum(item.get("category") == "Public safety news" for item in local),
+        }
+        county_health["source_review"] = PUBLICATION.get("county_source_review", {}).get(county)
+        category_rows.append(county_health)
     if category_health is not None:
         category_health.extend(category_rows)
     name = PUBLICATION["brand"]
