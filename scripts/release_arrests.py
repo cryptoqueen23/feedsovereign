@@ -12,8 +12,10 @@ from bs4 import BeautifulSoup
 import requests
 
 from arrest_records import adult_booking
+from booking_photos import photo_reference
+from booking_verification import normalized_name
 from newsroom_claims import case_number, explicit_claims
-from regional_sources import AUSTIN, AUSTIN_NEWS, KILLEEN, KILLEEN_RSS
+from regional_sources import AUSTIN, AUSTIN_NEWS, KILLEEN, KILLEEN_RSS, ROUND_ROCK, ROUND_ROCK_NEWS
 
 TRAVIS = "Travis County Sheriff's Office"
 TRAVIS_HOME = "https://www.tcsheriff.org"
@@ -133,6 +135,8 @@ def extract_candidate(candidate):
         else:
             records = []
         body = soup.select_one("article .coh-wysiwyg, main [itemprop=articleBody], article .entry-content")
+        if agency == ROUND_ROCK:
+            body = soup.select_one("main .elementor-widget-theme-post-content")
         text = " ".join(body.stripped_strings) if body else ""
         paragraphs = [p.get_text(" ", strip=True) for p in body.select("p")] if body else []
         return candidate, list(records), case_number(text), list(explicit_claims(paragraphs))
@@ -146,7 +150,10 @@ def official_release_arrests(now, news, *, bookings=None, editorial=None):
     candidates = [
         (row["url"], row["published_at"], agency, city)
         for row in news
-        for agency, city, origin in ((AUSTIN, "Austin", AUSTIN_NEWS), (KILLEEN, "Killeen", KILLEEN_RSS))
+        for agency, city, origin in (
+            (AUSTIN, "Austin", AUSTIN_NEWS), (KILLEEN, "Killeen", KILLEEN_RSS),
+            (ROUND_ROCK, "Round Rock", ROUND_ROCK_NEWS),
+        )
         if urlsplit(row["url"]).netloc == urlsplit(origin).netloc
         and row.get("publication_topic") in {"reported arrest", "reported charges"}
     ][:5]
@@ -204,6 +211,13 @@ def official_release_arrests(now, news, *, bookings=None, editorial=None):
                 if not now - timedelta(days=14) <= published <= now or date > published.date() or name.casefold() in seen:
                     continue
                 seen.add(name.casefold())
+                # A reviewed record must match the exact release, report, and person.
+                evidence = bookings.get((url, report), []) if report else []
+                _, booking = adult_booking({"name": name}, evidence)
+                photo = photo_reference(booking)
+                photo_identity = (
+                    urlsplit(booking["source_url"]).hostname, booking["booking_number"], normalized_name(name)
+                ) if photo else None
                 # A release can describe multiple people. Keep one article key per person.
                 identifier = sha256(name.casefold().encode()).hexdigest()[:16]
                 yield dict(
@@ -215,6 +229,7 @@ def official_release_arrests(now, news, *, bookings=None, editorial=None):
                             + "A person charged with a crime is presumed innocent unless proven guilty.",
                     date=format_datetime(published), image=None, agency=agency, official_release=url,
                     category="Verified arrests", reviewed_arrest=True, arrest_article=True, arrested_name=name,
+                    photo_reference=photo, photo_identity=photo_identity,
                     details=[("Arrest date", arrest_date), ("Reported charges", charge),
                              ("Arresting agency", arresting), ("Location", location)]
                             + ([("Police report", report)] if report else []),

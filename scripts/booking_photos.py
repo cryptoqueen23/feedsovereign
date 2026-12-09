@@ -27,6 +27,9 @@ MEDIA_MARKERS = (
 def photo_reference(booking):
     if not booking or booking.get("photo_reuse_permitted") is not True:
         return None
+    age = booking.get("age_at_booking")
+    if type(age) is not int or not 18 <= age <= 120:
+        return None
     number = booking.get("booking_number")
     if not isinstance(number, str) or not number.strip() or number != booking.get("photo_booking_number"):
         return None
