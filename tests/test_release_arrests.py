@@ -6,7 +6,7 @@ import unittest
 from bs4 import BeautifulSoup
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from release_arrests import read_austin_release, read_travis_release, official_release_arrests
+from release_arrests import read_austin_release, read_travis_release, official_release_arrests, extract_candidate
 from newsroom_claims import NewsroomClaim, case_number, explicit_claims
 from unittest.mock import patch
 
@@ -89,3 +89,36 @@ class OfficialReleaseTests(unittest.TestCase):
         record, = explicit_claims([warrant + followup])
         self.assertEqual(record, NewsroomClaim("Jordan Alex Sample", 47, "May 14, 2026", "Murder"))
         self.assertEqual(list(explicit_claims([warrant + followup.replace(" Sample ", " Unrelated ")])), [])
+
+class RoundRockReleaseTests(unittest.TestCase):
+    def test_source_body_requires_dated_custody(self):
+        url = "https://www.roundrocktexas.gov/news/arrest-update/"
+        candidate = (url, PUBLISHED, "Round Rock Police Department", "Round Rock")
+        template = '<main><div class="elementor-widget-theme-post-content"><p>{}</p><p>Police report: 26-1234</p></div></main>'
+        for statement, count in [
+            ("Jordan Sample (22) was arrested on December 1, 2026 and charged with Burglary.", 1),
+            ("Jordan Sample, 22, was later taken into custody and charged with Burglary.", 0),
+        ]:
+            with patch("release_arrests.read_page", return_value=BeautifulSoup(template.format(statement), "html.parser")):
+                _, _, report, claims = extract_candidate(candidate)
+            self.assertEqual(report, "26-1234")
+            self.assertEqual(len(claims), count)
+
+    def test_newsroom_photo_requires_matching_reviewed_booking(self):
+        url = "https://www.roundrocktexas.gov/news/arrest-update/"
+        candidate = (url, PUBLISHED, "Round Rock Police Department", "Round Rock")
+        newsroom = [dict(url=url, published_at=PUBLISHED, publication_topic="reported arrest")]
+        claim = NewsroomClaim("Jordan Sample", 22, "December 1, 2026", "Burglary")
+        evidence = dict(arrested_name=claim.name, age_at_booking=22, source_authorized=True,
+                        name_public=True, arrest_verified=True, source_url="https://example.gov/booking/1",
+                        photo_url="https://example.gov/booking/1.jpg", photo_reuse_permitted=True,
+                        booking_number="1", photo_booking_number="1")
+        with patch("release_arrests.travis_candidates", return_value=[]), patch(
+            "release_arrests.extract_candidate", return_value=(candidate, [], "26-1234", [claim])
+        ):
+            def article(row):
+                result, = official_release_arrests(PUBLISHED, newsroom, bookings={(url, "26-1234"): [row]})
+                return result
+            self.assertEqual(article(evidence)["photo_identity"], ("example.gov", "1", "jordan sample"))
+            self.assertIsNone(article(dict(evidence, photo_booking_number="2"))["photo_reference"])
+            self.assertIsNone(article(dict(evidence, arrested_name="Different Person"))["photo_reference"])
