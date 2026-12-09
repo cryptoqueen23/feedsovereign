@@ -133,7 +133,9 @@ def rss(name,home,items, *, channel_description=None):
     channel=ET.SubElement(root,"channel")
     for tag,val in (("title",name),("link",home),("description",channel_description or "Source-attributed updates from "+name),("language","en-us"),("lastBuildDate",format_datetime(datetime.now(timezone.utc)))):
         ET.SubElement(channel,tag).text=val
+    from exclusions import excluded
     for it in items:
+        if excluded(it["url"], it.get("guid")): continue
         item=ET.SubElement(channel,"item")
         description = it["summary"] or "Read the original announcement for details."
         if it.get("image_placeholder"):
@@ -204,7 +206,13 @@ def main():
             status="error"
             print("ERROR",name,str(err),file=sys.stderr)
             if not target.exists():target.write_text(rss(name,url,[]),encoding="utf-8")
-        entries=ET.parse(target).findall("./channel/item")
+        from exclusions import excluded
+        tree=ET.parse(target)
+        channel=tree.getroot().find("channel")
+        for entry in channel.findall("item"):
+            if excluded(entry.findtext("link"), entry.findtext("guid")): channel.remove(entry)
+        tree.write(target,encoding="utf-8",xml_declaration=True)
+        entries=channel.findall("item")
         health.append(dict(name=name,slug=slug,status=status,checked=datetime.now(timezone.utc).isoformat(),count=len(entries),latest=entries[0].findtext("title") if entries else None,latest_date=entries[0].findtext("pubDate") if entries else None,summaries=sum(bool(e.findtext("description") and e.findtext("description")!="Read the original announcement for details.") for e in entries)))
     from public_safety import build_public_safety
     category_health = []
