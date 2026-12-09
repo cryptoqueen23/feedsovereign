@@ -143,6 +143,10 @@ def rss(name,home,items, *, channel_description=None):
         for tag,val in (("title",it["title"]),("link",it["url"]),("guid",it.get("guid",it["url"])),("description",description)):
             ET.SubElement(item,tag).text=val
         if it.get("date"):ET.SubElement(item,"pubDate").text=it["date"]
+        original = it.get("official_release") or it.get("bulletin_source")
+        if original and original != it["url"]:
+            source = ET.SubElement(item, "{http://purl.org/dc/elements/1.1/}source")
+            source.text = original
         if it.get("category"):
             ET.SubElement(item, "category").text = it["category"]
         if it.get("arrest_article") or it.get("arrest_confirmed"):
@@ -228,6 +232,7 @@ def main():
     listing="".join('<li><a href="feeds/'+html.escape(slug)+'.xml">'+html.escape(name)+"</a></li>" for name,slug in cards)
     page='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FeedSovereign</title><style>body{font:18px system-ui;max-width:700px;margin:5rem auto;padding:1rem;background:#fff9f2;color:#242424}a{color:#ba500f}li{margin:1rem 0}</style><h1>🟠 FeedSovereign</h1><p>Your sources. Your feeds. Your freedom.</p><h2>RSS Feeds</h2><ul>'+listing+'</ul><p>Prototype. Original source links included. Refreshes are best-effort; some sites may not expose content. Spanish translations are not yet supported.</p></html>'
     (ROOT/"public"/"index.html").write_text((ROOT/"dashboard.html").read_text(encoding="utf-8"),encoding="utf-8")
+    (ROOT/"public"/"source-health.html").write_text((ROOT/"source-health.html").read_text(encoding="utf-8"),encoding="utf-8")
     (ROOT/"public"/"reader.html").write_text((ROOT/"reader.html").read_text(encoding="utf-8"),encoding="utf-8")
     (ROOT/"public"/".nojekyll").touch()
 
