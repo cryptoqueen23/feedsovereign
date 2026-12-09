@@ -9,7 +9,7 @@ identify an arrestee, and never publish juvenile booking photographs.
 
 Keep article links and RSS identifiers stable through image and disposition
 corrections. Test the article, Open Graph metadata, Media RSS and enclosure
-together. Report Content360 and Facebook delivery as verified only when the
+together. Report RSS and social media delivery as verified only when the
 connected service confirms receipt.
 
 # Public safety sources
