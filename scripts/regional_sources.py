@@ -11,6 +11,8 @@ from bs4 import BeautifulSoup
 import feedparser
 import requests
 
+from source_http import fetch
+
 COPPERAS = "Copperas Cove Police Department"
 KILLEEN = "Killeen Police Department"
 TEMPLE = "Temple Police Department"
@@ -133,8 +135,7 @@ def regional_news(now, report):
     ):
         count = 0
         try:
-            response = requests.get(source, timeout=12)
-            response.raise_for_status()
+            response = fetch(source)
             host = urlsplit(source).hostname
             if urlsplit(response.url).hostname != host:
                 raise ValueError("Unexpected news source host")

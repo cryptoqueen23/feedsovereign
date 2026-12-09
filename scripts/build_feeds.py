@@ -6,14 +6,13 @@ from datetime import datetime,timezone
 from calendar import timegm
 from email.utils import format_datetime,parsedate_to_datetime
 from pathlib import Path
-from time import sleep
 from xml.etree import ElementTree as ET
 import feedparser,requests
 from placeholders import DISCLOSURE
+from source_http import fetch
 from bs4 import BeautifulSoup
 
 ROOT=Path(__file__).resolve().parents[1]
-HEADERS={"User-Agent":"FeedSovereign/0.1 (+https://github.com/cryptoqueen23/feedsovereign)"}
 ET.register_namespace("media","http://search.yahoo.com/mrss/")
 
 def plain(s,n=3000):
@@ -27,23 +26,6 @@ def link(s,base):
     url=urllib.parse.urljoin(base,s or "")
     p=urllib.parse.urlsplit(url)
     return url if p.scheme in ("http","https") and p.hostname else None
-
-def fetch(url):
-    for attempt in range(2):
-        try:
-            response = requests.get(url, headers=HEADERS, timeout=(5, 12))
-            response.raise_for_status()
-            if len(response.content) > 3_000_000:
-                raise ValueError("Source too large")
-            return response
-        except requests.HTTPError as error:
-            if attempt or error.response.status_code not in {500, 502, 503, 504}:
-                raise
-        except (requests.ConnectionError, requests.Timeout):
-            if attempt:
-                raise
-        sleep(0.5)
-
 
 def record_health(rows, previous):
     """Preserve observation times across failed builds without treating empty feeds as failures."""
