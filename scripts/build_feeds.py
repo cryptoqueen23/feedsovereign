@@ -145,6 +145,8 @@ def rss(name,home,items, *, channel_description=None):
         if it.get("date"):ET.SubElement(item,"pubDate").text=it["date"]
         if it.get("category"):
             ET.SubElement(item, "category").text = it["category"]
+        if it.get("arrest_article") or it.get("arrest_confirmed"):
+            ET.SubElement(item, "category").text = "Arrest report"
         if it.get("image"):
             media = ET.SubElement(item, "{http://search.yahoo.com/mrss/}content", url=it["image"], medium="image")
             if it.get("image_length"):

@@ -289,6 +289,7 @@ def build_public_safety(directory, rss, *, category_health=None):
                 reviewed_arrest=named_arrest, arrest_article=named_arrest,
                 agency=row.get("agency", "Official public safety record"), county=row["county"],
                 official_release=url if named_arrest else None, details=details if named_arrest else [],
+                arrested_name=row["arrested_name"].strip() if named_arrest else None,
                 category="Verified arrests" if verified else "Police blotters",
             )
         except (KeyError, ValueError, TypeError):
@@ -368,9 +369,10 @@ def build_public_safety(directory, rss, *, category_health=None):
                 items[item["guid"]] = item
     report[COPPERAS]["count"] = sum("#report-" in item.get("guid", "") for item in items.values())
     news = list(regional_news(now, report))
-    for item in official_release_arrests(now, news):
-        # A previously reviewed release keeps its existing article URL.
-        if item["url"] not in items:
+    for item in official_release_arrests(now, news, bookings=bookings, editorial=editorial):
+        # Reuse the article for the same reviewed person without hiding other people in the release.
+        prior = items.get(item["url"], {})
+        if not prior or normalized_name(prior.get("arrested_name") or "") != normalized_name(item["arrested_name"]):
             items.setdefault(item["guid"], item)
     for item in news:
         items.setdefault(item["url"], item)
