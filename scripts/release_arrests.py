@@ -48,6 +48,18 @@ def read_travis_release(soup):
                 yield name, dates.pop(), match[3], published, TRAVIS
 
 
+    # Explicit standalone arrest statements also establish custody and date.
+    for statement in paragraphs:
+        match = re.fullmatch(
+            rf"On ({DATE}), ({NAME}), (?:age )?(\d{{2,3}}), "
+            rf"was arrested and charged with ({CHARGE})\.", statement
+        )
+        if match:
+            name, _ = adult_booking({"name": match[2], "age": int(match[3])}, [])
+            if name:
+                yield name, match[1], match[4], published, TRAVIS
+
+
 def read_austin_release(soup, published):
     body = soup.select_one("article .coh-wysiwyg")
     if body is None:
