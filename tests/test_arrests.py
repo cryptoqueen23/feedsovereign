@@ -16,6 +16,7 @@ from PIL import Image
 from booking_verification import booking_index
 from build_feeds import rss
 from editorial import handle_review
+from placeholders import DISCLOSURE
 from public_safety import VERIFY_NOTES, build_public_safety, parse_incidents
 from regional_sources import read_killeen, read_temple
 
@@ -106,6 +107,9 @@ class ArrestTests(unittest.TestCase):
                         blotter = ET.parse(feeds / "central-texas-police-blotters.xml").find("./channel/item")
                         self.assertEqual(verified is not None, bool(records))
                         self.assertEqual(blotter is None, bool(records))
+                        self.assertEqual(
+                            DISCLOSURE in item.findtext("description"), records != [embedded]
+                        )
                         self.assertEqual(item.findtext("category"), "Verified arrests" if records else "Police blotters")
                         self.assertTrue(item.findtext("guid").endswith(f"/{key}.html"))
                         self.assertEqual(item.findtext("guid"), item.findtext("link"))
@@ -124,6 +128,29 @@ class ArrestTests(unittest.TestCase):
             )[0]["summary"])
             self.assertEqual(article.count("presumed innocent"), 2)  # Article copy and metadata
             self.assertEqual(archive.read_text(), "Archived.")
+
+    def test_wrapped_bulletin_arrest_details_do_not_cross_report_rows(self):
+        raw = (
+            "0810 26-3686 ARRESTED: EXAMPLE, JORDAN ALEX: ARREST WARRANT: UNIT \n"
+            "  HARASSMENT: 100 EXAMPLE STREET. \n"
+            "1930 26-3963 COLLISION INVOLVING DAMAGE, WELFARE CONCERN: 200 SECOND STREET.\n"
+            "  ARRESTED: SAMPLE, CASEY: DRIVING WHILE INTOXICATED \n"
+            "  BAC >= 0.15: 200 SECOND STREET.\n"
+            "2000 26-3964 THEFT: 300 THIRD STREET.\n"
+        )
+        editorial = []
+        first, second, incident = parse_incidents(raw, URL, DAY, editorial=editorial)
+        self.assertEqual(editorial[0]["candidates"][0]["name"], "Jordan Alex Example")
+        self.assertEqual(editorial[1]["candidates"][0]["name"], "Casey Sample")
+        self.assertEqual(editorial[0]["report_number"], "26-3686")
+        self.assertEqual(editorial[1]["report_number"], "26-3963")
+        self.assertIn("no authorized evidence", editorial[0]["name_status"])
+        self.assertIn("Arrest warrant for harassment", first["summary"])
+        self.assertIn("Driving while intoxicated (BAC ≥ 0.15)", second["summary"])
+        self.assertNotIn("Jordan Alex Example", first["summary"])
+        self.assertNotIn("SECOND STREET", second["summary"])
+        self.assertFalse(incident["arrest_article"])
+        self.assertEqual(len(editorial), 2)
 
     def test_native_news_parsers_keep_original_urls(self):
         killeen = b"<rss version='2.0'><channel><item><title>Charges filed</title><link>https://killeenpdnews.com/a</link><pubDate>Mon, 07 Dec 2026 12:00:00 GMT</pubDate></item></channel></rss>"

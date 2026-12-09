@@ -5,19 +5,18 @@ from collections import defaultdict
 from hashlib import sha256
 from html import escape
 from io import BytesIO
-from pathlib import Path
 import re
 
 from PIL import Image, ImageOps
 import requests
 
 from booking_verification import public_https
+from placeholders import DISCLOSURE, LEGACY_URL
 
 MAX_BYTES = 6_000_000
 MAX_PIXELS = 16_000_000
 FORMATS = {"JPEG", "PNG", "WEBP"}
 PUBLIC = "https://cryptoqueen23.github.io/feedsovereign/"
-PLACEHOLDER = "assets/booking-photo-unavailable.jpg"
 MANAGED_NAME = re.compile(r"[a-f0-9]{64}\.jpg")
 MEDIA_MARKERS = (
     "<!-- booking-image-meta:start -->", "<!-- booking-image-meta:end -->",
@@ -82,21 +81,20 @@ def as_jpeg(content, expected_format):
         return result.getvalue()
 
 
-def prepare_photos(entries, public_dir, placeholder_file):
+def prepare_photos(entries, public_dir, placeholders):
     """Group identical output by content and withhold reuse across different adult identities."""
     media = public_dir / "booking-photos"
     groups = defaultdict(list)
     assets = {}
     downloads = {}
     booking_names = defaultdict(set)
-    placeholder = Path(placeholder_file).read_bytes()
-    target = public_dir / PLACEHOLDER
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(placeholder)
     for item in entries:
         if not item.get("arrest_article"):
             continue
-        item.update(image=PUBLIC + PLACEHOLDER, image_length=len(placeholder), image_placeholder=True)
+        identity = item.get("guid", item["url"])
+        reported = item.get("reported_offense") or item.get("summary", "")
+        path, length = placeholders.select(identity, reported)
+        item.update(image=PUBLIC + path, image_length=length, image_placeholder=True)
         reference = item.get("photo_reference")
         if not reference:
             continue
@@ -141,7 +139,7 @@ def image_markup(item):
     if item.get("image"):
         image = escape(item["image"], quote=True)
         placeholder = item.get("image_placeholder")
-        label = "Official booking photo unavailable" if placeholder else "Official booking photograph"
+        label = DISCLOSURE if placeholder else "Official booking photograph"
         credit = ""
         if item.get("image_source"):
             source = escape(item["image_source"], quote=True)
@@ -161,16 +159,20 @@ def image_markup(item):
     return f"{start_meta}{meta}{end_meta}", f"{start_image}{figure}{end_image}"
 
 
-def retire_photos(pages, active_pages, published):
+def retire_photos(pages, active_pages, published, placeholders):
     """Replace retired media in archived articles and remove the generated image files."""
-    meta, image = image_markup({"image": PUBLIC + PLACEHOLDER, "image_placeholder": True})
     for page in pages.glob("*.html"):
         if page.name in active_pages:
             continue
         original = page.read_text(encoding="utf-8")
-        if "booking-photos/" not in original:
+        if "booking-photos/" not in original and LEGACY_URL not in original:
             continue
+        path, _ = placeholders.select(page.stem, neutral=True)
+        meta, image = image_markup({"image": PUBLIC + path, "image_placeholder": True})
         updated = original
+        description_tag = '<meta property="og:description" content="'
+        if description_tag + DISCLOSURE not in updated:
+            updated = updated.replace(description_tag, description_tag + DISCLOSURE + " ", 1)
         for replacement, (start, end) in zip((meta, image), (MEDIA_MARKERS[:2], MEDIA_MARKERS[2:])):
             updated = re.sub(re.escape(start) + ".*?" + re.escape(end), lambda _: replacement, updated, flags=re.S)
         if updated != original:

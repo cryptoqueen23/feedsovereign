@@ -160,3 +160,41 @@ automated named item requires explicit adult age, identity, actual custody
 date and reported charge in the official release. Unsupported formats remain
 eligible for ordinary police news coverage. These readers ignore embedded
 photos. Existing reviewed articles keep their original identifiers.
+
+### Placeholder art and county feeds
+
+The publication selects one of five reusable AI-generated animal illustrations
+for each supported reported-offense category. Sensitive offenses use five
+neutral, noncomedic alternatives. Each JPEG has the current publication
+masthead and the permanent label **AI-GENERATED PLACEHOLDER • NOT AN ACTUAL MUGSHOT.**.
+The original artwork lives separately from the masthead in `assets/placeholder-art`.
+The build adds the configured branding and disclosure to the selected art.
+The caption and RSS description repeat that disclosure. Art is assigned
+deterministically by article identity, and an authorized official booking
+photograph supersedes the illustration on the next successful build. The
+stored art requires no runtime image generation.
+
+`publication.json` defines the public brand, technology credit, regional feed
+slug, county feeds and configured agency coverage. Subscription URLs are
+`feeds/county-<county>.xml`, and the existing `feeds/mugshots-gone-wild.xml`
+remains the combined regional feed. An explicit county takes priority.
+An item without a confirmed county can appear under the counties served by
+its reporting agency. Feeds for counties without qualifying coverage start
+empty and are listed in source health. Moving to a new market changes
+configuration and source coverage. Existing article URLs and RSS identifiers
+are independent of the publication masthead.
+
+### Reprocessing Copperas Cove bulletins
+
+Copperas Cove documents may wrap an arrest reason or BAC qualifier onto
+the next line and may contain a dispatch incident before the actual arrest
+section. FeedSovereign associates the full arrest section with the report
+number. Public summaries use supported offense labels and retain warrant
+and BAC details. The private review snapshot retains the source reason and
+the reason a candidate name is being withheld. An authorized match that
+confirms adulthood can release the name independently of photo approval.
+
+Set `FEEDSOVEREIGN_BULLETIN_BACKFILL_DAYS` to a number from 1 to 31 to
+reprocess older bulletins still linked by the city. The publication workflow
+also offers this as a manual input. Historical entries get stable archive
+pages and do not re-enter the live RSS solely because of a backfill.

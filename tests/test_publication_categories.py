@@ -6,9 +6,20 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from austin_arrests import case_items
 from regional_sources import read_austin_news
+from publication import county_entries, county_slug
 
 
 class PublicationTests(unittest.TestCase):
+    def test_explicit_county_takes_priority_over_agency_coverage(self):
+        known = {"agency": "Copperas Cove Police Department", "county": "Lampasas"}
+        coverage = {"agency": "Copperas Cove Police Department"}
+        outside = {"agency": "Austin Police Department"}
+        items = [known, coverage, outside]
+        self.assertEqual(list(county_entries(items, "Coryell")), [coverage])
+        self.assertEqual(list(county_entries(items, "Lampasas")), [known, coverage])
+        self.assertEqual(list(county_entries(items, "Travis")), [])
+        self.assertEqual(county_slug("McLennan"), "county-mclennan")
+
     def test_austin_cases_group_charges_without_subject_fields(self):
         row = dict(case_report_number="20265022724-D", occurred_date="2026-11-30T00:00:00",
                    arrest_charges="Reported offense A", subject_gender="example", name="Private")

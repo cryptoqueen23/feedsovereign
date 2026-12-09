@@ -17,12 +17,12 @@ from bs4 import BeautifulSoup
 
 from booking_photos import image_markup, photo_reference, prepare_photos, retire_photos
 from booking_verification import booking_index, normalized_name, verified_booking
+from placeholders import DISCLOSURE, PlaceholderLibrary
+from publication import PUBLICATION, county_entries, county_slug
 from release_arrests import official_release_arrests
 from regional_sources import COPPERAS, SOURCES, regional_news
 
 ROOT = Path(__file__).resolve().parents[1]
-ROOT_ASSETS = ROOT / "assets"
-COUNTIES = {"Bell", "Coryell", "Lampasas", "Travis"}
 VERIFY_NOTES = (
     " The bulletin identifies an arrestee; age verification is pending.",
     " The record includes explicit arrest wording; the person and charge relationship require verification.",
@@ -42,15 +42,74 @@ def explicit_adult_arrest(body):
 
 
 def bulletin_arrests(body):
-    # Actual bulletin syntax: ARRESTED: SURNAME, GIVEN NAMES: charge.
     if re.search(r"\b(?:JUVENILE|MINOR|CHILD|NOT ARRESTED|NO ARREST)\b", body, re.I):
         return
-    for match in re.finditer(
-        r"\bARRESTED:[ \t]*([A-Z][A-Z .'-]+),[ \t]*([A-Z][A-Z .'-]+):[ \t]*([^\n]*)",
-        body, re.I,
-    ):
-        surname, given, charge = match.groups()
-        yield {"name": f"{given.strip()} {surname.strip()}".title(), "charge_line": charge.strip()}
+    # A report row may contain an incident first and a wrapped arrest section later.
+    for section in re.split(r"(?i)\bARRESTED:[ \t]*", body)[1:]:
+        match = re.match(r"\s*([\w .’'-]+),\s*([\w .’'\s-]+?):\s*(.+)", section, re.DOTALL)
+        if not match:
+            continue
+        surname, given, reason = match.groups()
+        given = " ".join(given.split())
+        reason = " ".join(reason.split())
+        # The bulletin separates the final location from the arrest reason with a colon.
+        reason = re.sub(r":\s*\d+\s+[^:]+[.]?\s*$", "", reason).rstrip(".")
+        yield {"name": f"{given} {surname.strip()}".title(), "charge_line": reason}
+
+
+def reported_arrest_reason(candidates):
+    """Use known offense labels without copying names or street addresses from the PDF."""
+    reasons = []
+    for arrest in candidates:
+        text = arrest["charge_line"].upper()
+        label = None
+        if "DRIVING WHILE INTOXICATED" in text:
+            label = "Driving while intoxicated"
+            bac = re.search(r"\bBAC\s*(>=|≥|>|=)\s*(0[.]\d{1,3})\b", text)
+            if bac:
+                operator = "≥" if bac[1] in {">=", "≥"} else bac[1]
+                label += f" (BAC {operator} {bac[2]})"
+        elif "HARASSMENT" in text:
+            label = "Harassment"
+        else:
+            labels = (
+                ("THEFT", "Theft"), ("ASSAULT", "Assault"),
+                ("CRIMINAL MISCHIEF", "Criminal mischief"),
+                ("FRAUDULENT USE", "Reported identity-related fraud"),
+                ("VIOLATE PROTECTIVE ORDER", "Reported protective order violation"),
+                ("RECKLESS DAMAGE", "Property damage"),
+            )
+            label = next((value for key, value in labels if re.search(r"\b" + key + r"\b", text)), None)
+        if re.search(r"\b(?:ARREST WARRANT|WARRANT FOR)\b", text):
+            label = f"Arrest warrant for {label.lower()}" if label else "Arrest warrant"
+        if label and label not in reasons:
+            reasons.append(label)
+    return "; ".join(reasons)
+
+
+def name_review_status(candidates, evidence, arrested_name):
+    if arrested_name:
+        return "Verified adult"
+    if len(candidates) > 1:
+        return "Multiple named arrests in this report require separate verification."
+    if not candidates:
+        return "No unambiguous name followed the arrest marker."
+    if not evidence:
+        return "Bulletin has no adult age and no authorized evidence matches this report and name."
+    if len(evidence) > 1:
+        return "More than one reviewed record matches this report."
+    row = evidence[0]
+    if row.get("rejected"):
+        return "Rejected during editorial review."
+    if not row.get("source_authorized") or not row.get("name_public") or not row.get("arrest_verified"):
+        return "Evidence lacks authorized access, public name disclosure, or arrest confirmation."
+    name = row.get("arrested_name")
+    if not isinstance(name, str) or normalized_name(name) != normalized_name(candidates[0]["name"]):
+        return "Reviewed name does not match the bulletin."
+    age = row.get("age_at_booking")
+    if type(age) is not int or not 18 <= age <= 120:
+        return "Reviewed evidence does not confirm adulthood."
+    return "Reviewed evidence lacks a valid official source citation."
 
 
 def parse_incidents(raw, url, date, bookings=None, editorial=None):
@@ -98,10 +157,15 @@ def parse_incidents(raw, url, date, bookings=None, editorial=None):
             arrested_name = " ".join(booking["arrested_name"].split())
         elif evidence:
             arrested_name = None
+        reason = reported_arrest_reason(candidates)
         photo = photo_reference(booking)
         details = booking_details(booking, report)
         if not any(label == "City" for label, _ in details):
             details.append(("City", "Copperas Cove"))
+        if arrest_reported:
+            details.append(("Bulletin time", f"{listed_time[:2]}:{listed_time[2:]}"))
+        if reason:
+            details.append(("Bulletin arrest reason", reason))
         if arrested_name:
             # The bulletin category is an incident classification, not a verified booking charge.
             title = "Copperas Cove | Arrest reported: " + arrested_name
@@ -110,6 +174,7 @@ def parse_incidents(raw, url, date, bookings=None, editorial=None):
                 agency=COPPERAS, bulletin_url=url, report_number=report,
                 bulletin_date=date.date().isoformat(), listed_time=listed_time,
                 candidates=candidates, verified=bool(arrested_name), photo=bool(photo),
+                name_status=name_review_status(candidates, evidence, arrested_name),
                 duplicate=len(evidence) > 1 or len(candidates) > 1,
                 article_id=hashlib.sha256(f"{url}#report-{report}".encode()).hexdigest()[:24],
             ))
@@ -121,6 +186,8 @@ def parse_incidents(raw, url, date, bookings=None, editorial=None):
             + f" in its {date:%B %d, %Y} daily bulletin (report {report}). "
             + "A person charged with a crime is presumed innocent unless proven guilty."
         )
+        if reason:
+            description = f"Bulletin arrest reason: {reason}. " + description
         if arrested_name:
             description = f"Officially reported adult arrestee: {arrested_name}. " + description
         if booking:
@@ -135,7 +202,8 @@ def parse_incidents(raw, url, date, bookings=None, editorial=None):
         result.append(dict(
             title=title, url=url, guid=url + "#report-" + report,
             summary=description, date=format_datetime(date), image=None,
-            arrest_article=arrest_reported, photo_reference=photo,
+            arrest_article=arrest_reported, photo_reference=photo, agency=COPPERAS,
+            reported_offense=original + " " + facts.get("Reported charges", ""),
             category="Verified arrests" if verified else "Police blotters",
             photo_identity=(
                 urlsplit(booking["source_url"]).hostname, booking["booking_number"], normalized_name(arrested_name)
@@ -200,7 +268,7 @@ def build_public_safety(directory, rss, *, category_health=None):
     now = datetime.now(timezone.utc)
     for row in records:
         if (row.get("record_type") == "booking_verification"
-                or row.get("county") not in COUNTIES or row.get("reviewed") is not True):
+                or row.get("county") not in PUBLICATION["county_feeds"] or row.get("reviewed") is not True):
             continue
         named_arrest = (row.get("record_type") == "arrest" and row.get("adult_verified") is True and row.get("name_verified") is True and isinstance(row.get("arrested_name"), str) and bool(row["arrested_name"].strip()))
         if row.get("contains_personal_details") is not False and not named_arrest:
@@ -223,12 +291,15 @@ def build_public_safety(directory, rss, *, category_health=None):
             items[url] = dict(
                 title=title, url=url, summary=desc, date=format_datetime(date), image=None,
                 reviewed_arrest=named_arrest, arrest_article=named_arrest,
-                agency=row.get("agency", "Official public safety record"),
+                agency=row.get("agency", "Official public safety record"), county=row["county"],
                 official_release=url if named_arrest else None, details=details if named_arrest else [],
                 category="Verified arrests" if verified else "Police blotters",
             )
         except (KeyError, ValueError, TypeError):
             continue
+    backfill_days = int(os.environ.get("FEEDSOVEREIGN_BULLETIN_BACKFILL_DAYS", "0"))
+    if not 0 <= backfill_days <= 31:
+        raise ValueError("FEEDSOVEREIGN_BULLETIN_BACKFILL_DAYS must be between 0 and 31")
     # Publish document-level links, not individual booking records.
     bulletin = SOURCES[COPPERAS][0]
     try:
@@ -244,17 +315,28 @@ def build_public_safety(directory, rss, *, category_health=None):
             except ValueError:
                 continue
             url = urljoin(bulletin, a["href"])
-            if urlsplit(url).hostname != urlsplit(bulletin).hostname or not now-timedelta(days=14) <= date <= now:
+            if urlsplit(url).hostname != urlsplit(bulletin).hostname or not now-timedelta(days=max(14, backfill_days)) <= date <= now:
                 continue
             items[url] = dict(title="Copperas Cove | Police daily bulletin: " + match.group(1), url=url, summary="Official daily police activity bulletin. Information is preliminary and may change. Arrests are not convictions.", date=format_datetime(date), image=None)
     except requests.RequestException as exc:
         report[COPPERAS]["status"] = "unavailable"
         print("Public safety bulletin unavailable:", exc)
     documents = [item for item in items.values() if "Police daily bulletin:" in item["title"]]
+    for item in documents:
+        if parsedate_to_datetime(item["date"]) < now - timedelta(days=14):
+            item["archive_only"] = True
     documents.sort(key=lambda item: parsedate_to_datetime(item["date"]), reverse=True)
     verified_documents = {url for url, _ in bookings}
     selected = documents[:3] + [item for item in documents[3:] if item["url"] in verified_documents]
-    archived_urls = set()
+    selected = [item for item in selected if not item.get("archive_only")]
+    active_urls = {item["url"] for item in selected}
+    historical = [
+        item for item in documents if item["url"] not in active_urls
+        and now - timedelta(days=backfill_days) <= parsedate_to_datetime(item["date"])
+    ]
+    selected.extend(historical)
+    backfill_urls = {item["url"] for item in historical}
+    archived_urls = set(backfill_urls)
     indexed_urls = {item["url"] for item in selected}
     for (url, _), rows in bookings.items():
         address = urlsplit(url)
@@ -280,8 +362,11 @@ def build_public_safety(directory, rss, *, category_health=None):
                 if item["url"] in archived_urls:
                     report_number = item["guid"].rsplit("#report-", 1)[-1]
                     page_name = hashlib.sha256(item["guid"].encode()).hexdigest()[:24] + ".html"
-                    if ((item["url"], report_number) not in bookings
-                            or not (directory.parent / "incidents" / page_name).exists()):
+                    if item["url"] in backfill_urls:
+                        if not item.get("arrest_article"):
+                            continue
+                    elif ((item["url"], report_number) not in bookings
+                          or not (directory.parent / "incidents" / page_name).exists()):
                         continue
                     item["archive_only"] = True
                 items[item["guid"]] = item
@@ -298,9 +383,10 @@ def build_public_safety(directory, rss, *, category_health=None):
     pages = directory.parent / "incidents"
     pages.mkdir(parents=True, exist_ok=True)
     base = "https://cryptoqueen23.github.io/feedsovereign/incidents/"
-    published_photos = prepare_photos(
-        entries, directory.parent, ROOT_ASSETS / "booking-photo-unavailable.jpg"
-    )
+    placeholders = PlaceholderLibrary(directory.parent)
+    published_photos = prepare_photos(entries, directory.parent, placeholders)
+    brand = html.escape(PUBLICATION["brand"])
+    technology = html.escape(PUBLICATION["technology"])
     active_pages = set()
     for item in entries:
         if "Police daily bulletin:" not in item["title"] and "#report-" not in item.get("guid", "") and not item.get("reviewed_arrest"):
@@ -312,6 +398,7 @@ def build_public_safety(directory, rss, *, category_health=None):
         title = html.escape(item["title"])
         description = html.escape(item["summary"])
         photo_meta, photo = image_markup(item)
+        meta_description = f"{DISCLOSURE} {description}" if item.get("image_placeholder") else description
         booking_link = ""
         if item.get("booking_source"):
             source = html.escape(item["booking_source"], quote=True)
@@ -335,15 +422,15 @@ def build_public_safety(directory, rss, *, category_health=None):
             detail_html = f"<dl>{detail_html}</dl>"
         display_date = parsedate_to_datetime(item["date"]).strftime("%B %d, %Y")
         date_label = "Release date" if item.get("official_release") else "Bulletin date"
-        page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{title} | Central Texas Mugshots Gone Wild</title><meta property="og:title" content="{title}"><meta property="og:description" content="{description}"><meta property="og:site_name" content="Central Texas Mugshots Gone Wild">{photo_meta}<style>
+        page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{title} | {brand}</title><meta property="og:title" content="{title}"><meta property="og:description" content="{meta_description}"><meta property="og:site_name" content="{brand}">{photo_meta}<style>
         *{{box-sizing:border-box}}body{{margin:0;background:#f4f5f7;color:#18212c;font:17px/1.65 system-ui,sans-serif}}header{{background:#172332;color:white;padding:24px max(20px,calc((100% - 760px)/2));border-bottom:5px solid #d79b43}}header strong{{font-size:clamp(20px,4vw,30px);line-height:1.2;display:block}}header small{{color:#e3e7ed}}main{{max-width:800px;margin:28px auto;padding:0 18px}}article{{background:white;border:1px solid #dce0e5;border-radius:12px;padding:clamp(20px,5vw,44px)}}h1{{font-size:clamp(28px,5vw,44px);line-height:1.15;margin:12px 0 20px}}.kicker{{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#82500b}}.meta{{color:#4b5563;font-size:14px}}aside{{border-top:1px solid #dce0e5;margin-top:28px;padding-top:18px;font-size:14px;color:#4b5563}}footer{{max-width:760px;margin:24px auto;padding:0 20px;font-size:13px;color:#4b5563}}@media(prefers-color-scheme:dark){{body{{background:#101720;color:#edf1f5}}article{{background:#1b2532;border-color:#394655}}.meta,aside,footer{{color:#c0cbd7}}.kicker{{color:#f2bd70}}}}
-        </style></head><body><header><strong>Central Texas Mugshots Gone Wild</strong><small>Local public safety reporting</small></header><main><article><div class="kicker">Police activity</div><h1>{title}</h1><p class="meta">{date_label}: {display_date} · {location}, Texas</p><p>{description}</p>{detail_html}{photo}<aside><strong>Source:</strong> {agency}.{booking_link}</aside></article></main><footer>Central Texas Mugshots Gone Wild · Public safety news</footer></body></html>"""
+        </style></head><body><header><strong>{brand}</strong><small>Local public safety reporting</small></header><main><article><div class="kicker">Police activity</div><h1>{title}</h1><p class="meta">{date_label}: {display_date} · {location}, Texas</p><p>{description}</p>{detail_html}{photo}<aside><strong>Source:</strong> {agency}.{booking_link}</aside></article></main><footer>Powered by {technology}</footer></body></html>"""
 
         (pages / filename).write_text(page, encoding="utf-8")
         active_pages.add(filename)
         item["url"] = base + filename
         item["guid"] = item["url"]
-    retire_photos(pages, active_pages, published_photos)
+    retire_photos(pages, active_pages, published_photos, placeholders)
     for archived in pages.glob("*.html"):
         original = archived.read_text(encoding="utf-8")
         cleaned = original
@@ -365,18 +452,27 @@ def build_public_safety(directory, rss, *, category_health=None):
     category_rows = []
     for category in ("Verified arrests", "Police blotters", "Public safety news"):
         category_entries = [item for item in entries if item.get("category") == category]
-        slug = "central-texas-" + category.lower().replace(" ", "-")
-        category_rows.append(write_feed(directory, rss, "Central Texas " + category.title(), slug, category_entries, now))
+        slug = county_slug(PUBLICATION["region"]).removeprefix("county-") + "-" + category.lower().replace(" ", "-")
+        category_rows.append(write_feed(directory, rss, PUBLICATION["region"] + " " + category.title(), slug, category_entries, now))
+    for county in PUBLICATION["county_feeds"]:
+        category_rows.append(write_feed(
+            directory, rss,
+            PUBLICATION.get("county_feed_titles", {}).get(county, f"{county} County Public Safety"),
+            county_slug(county),
+            list(county_entries(entries, county)), now,
+            channel_description=f"Public safety reporting for {county} County. Includes agencies serving "
+                                "the county when an incident’s county is unspecified.",
+        ))
     if category_health is not None:
         category_health.extend(category_rows)
-    name = "Central Texas Mugshots Gone Wild"
-    slug = "mugshots-gone-wild"
+    name = PUBLICATION["brand"]
+    slug = PUBLICATION["combined_feed_slug"]
     return write_feed(directory, rss, name, slug, entries, now)
 
 
-def write_feed(directory, rss, name, slug, entries, now):
+def write_feed(directory, rss, name, slug, entries, now, *, channel_description=None):
     home = "https://cryptoqueen23.github.io/feedsovereign/incidents/"
-    (directory / (slug + ".xml")).write_text(rss(name, home, entries), encoding="utf-8")
+    (directory / (slug + ".xml")).write_text(rss(name, home, entries, channel_description=channel_description), encoding="utf-8")
     first = entries[0] if entries else {}
     return dict(
         name=name, slug=slug, status="ok" if entries else "no_items", checked=now.isoformat(),

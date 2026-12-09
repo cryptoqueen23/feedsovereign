@@ -111,7 +111,7 @@ def regional_news(now, report):
                 yield dict(
                     title=f"{agency} | {label.capitalize()}", url=url,
                     summary=f"Official {agency} release. Read the source for the reported details.",
-                    date=format_datetime(date), image=None, category="Public safety news",
+                    date=format_datetime(date), image=None, category="Public safety news", agency=agency,
                     published_at=date, publication_topic=label,
                 )
             report[agency] = {"status": "ok", "count": count}
