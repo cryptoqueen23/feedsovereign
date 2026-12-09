@@ -143,6 +143,10 @@ def rss(name,home,items, *, channel_description=None):
         for tag,val in (("title",it["title"]),("link",it["url"]),("guid",it.get("guid",it["url"])),("description",description)):
             ET.SubElement(item,tag).text=val
         if it.get("date"):ET.SubElement(item,"pubDate").text=it["date"]
+        original = it.get("official_release") or it.get("bulletin_source")
+        if original and original != it["url"]:
+            source = ET.SubElement(item, "{http://purl.org/dc/elements/1.1/}source")
+            source.text = original
         if it.get("category"):
             ET.SubElement(item, "category").text = it["category"]
         if it.get("arrest_article") or it.get("arrest_confirmed"):
