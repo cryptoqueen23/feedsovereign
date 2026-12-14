@@ -1,22 +1,10 @@
 <?xml version='1.0' encoding='utf-8'?>
-<rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss/" version="2.0">
+<rss version="2.0">
   <channel>
     <title>Central Texas Verified Arrests</title>
     <link>https://cryptoqueen23.github.io/feedsovereign/incidents/</link>
     <description>Source-attributed updates from Central Texas Verified Arrests</description>
     <language>en-us</language>
-    <lastBuildDate>Mon, 14 Dec 2026 04:54:50 +0000</lastBuildDate>
-    <item>
-      <title>Austin | Arrest reported: Thomas Jones</title>
-      <link>https://cryptoqueen23.github.io/feedsovereign/incidents/b2a68772e649c601fb463e51.html</link>
-      <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/b2a68772e649c601fb463e51.html</guid>
-      <description>AI-GENERATED PLACEHOLDER • NOT AN ACTUAL MUGSHOT. Austin Police Department reported that Thomas Jones was arrested on December 1, 2026 and faces a reported charge of First-Degree Murder. Police report 26-1851648. A person charged with a crime is presumed innocent unless proven guilty.</description>
-      <pubDate>Thu, 03 Dec 2026 12:00:00 +0000</pubDate>
-      <dc:source>https://www.austintexas.gov/police/news/update-two-arrested-connection-homicide-investigation-900-e-braker-ln</dc:source>
-      <category>Verified arrests</category>
-      <category>Arrest report</category>
-      <media:content url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-placeholders/neutral-01-c3905f776ddc.jpg" medium="image" type="image/jpeg" fileSize="72811" />
-      <enclosure url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-placeholders/neutral-01-c3905f776ddc.jpg" type="image/jpeg" length="72811" />
-    </item>
+    <lastBuildDate>Mon, 14 Dec 2026 22:06:23 +0000</lastBuildDate>
   </channel>
 </rss>
