@@ -5,7 +5,7 @@
     <link>https://cryptoqueen23.github.io/feedsovereign/incidents/</link>
     <description>Source-attributed updates from Central Texas Mugshots Gone Wild</description>
     <language>en-us</language>
-    <lastBuildDate>Thu, 17 Dec 2026 13:45:30 +0000</lastBuildDate>
+    <lastBuildDate>Thu, 17 Dec 2026 18:43:08 +0000</lastBuildDate>
     <item>
       <title>Austin Police Department | Homicide</title>
       <link>https://www.austintexas.gov/police/news/homicide-investigation-4300-steve-scarbrough-drive</link>
@@ -21,6 +21,24 @@
       <description>Official Austin Police Department release. Read the source for the reported details.</description>
       <pubDate>Wed, 16 Dec 2026 12:00:00 +0000</pubDate>
       <category>Public safety news</category>
+    </item>
+    <item>
+      <title>Copperas Cove | Assault report</title>
+      <link>https://cryptoqueen23.github.io/feedsovereign/incidents/7b18ac15f36361ceb14ecb87.html</link>
+      <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/7b18ac15f36361ceb14ecb87.html</guid>
+      <description>Copperas Cove Police Department reported assault in its December 16, 2026 daily bulletin (report 26-4056). A person charged with a crime is presumed innocent unless proven guilty.</description>
+      <pubDate>Wed, 16 Dec 2026 00:00:00 +0000</pubDate>
+      <dc:source>https://www.copperascovetx.gov/DocumentCenter/View/7404/December-16-2026-PDF</dc:source>
+      <category>Police blotters</category>
+    </item>
+    <item>
+      <title>Copperas Cove | Theft report</title>
+      <link>https://cryptoqueen23.github.io/feedsovereign/incidents/26d0a2be71eb72241f97dc42.html</link>
+      <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/26d0a2be71eb72241f97dc42.html</guid>
+      <description>Copperas Cove Police Department reported theft in its December 16, 2026 daily bulletin (report 26-4058). A person charged with a crime is presumed innocent unless proven guilty.</description>
+      <pubDate>Wed, 16 Dec 2026 00:00:00 +0000</pubDate>
+      <dc:source>https://www.copperascovetx.gov/DocumentCenter/View/7404/December-16-2026-PDF</dc:source>
+      <category>Police blotters</category>
     </item>
     <item>
       <title>Austin Police Department | Reported arrest</title>
@@ -142,86 +160,6 @@
       <pubDate>Mon, 14 Dec 2026 00:00:00 +0000</pubDate>
       <dc:source>https://www.copperascovetx.gov/DocumentCenter/View/7399/December-14-2026-PDF</dc:source>
       <category>Police blotters</category>
-    </item>
-    <item>
-      <title>Copperas Cove | Criminal mischief report</title>
-      <link>https://cryptoqueen23.github.io/feedsovereign/incidents/259b28dd3bcac2d331f220fa.html</link>
-      <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/259b28dd3bcac2d331f220fa.html</guid>
-      <description>Copperas Cove Police Department reported criminal mischief in its December 13, 2026 daily bulletin (report 26-4016). A person charged with a crime is presumed innocent unless proven guilty.</description>
-      <pubDate>Sun, 13 Dec 2026 00:00:00 +0000</pubDate>
-      <dc:source>https://www.copperascovetx.gov/DocumentCenter/View/7394/December-13-2026-PDF</dc:source>
-      <category>Police blotters</category>
-    </item>
-    <item>
-      <title>Copperas Cove | Harassment report</title>
-      <link>https://cryptoqueen23.github.io/feedsovereign/incidents/1aa28a2eff8420a44ed2dbfa.html</link>
-      <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/1aa28a2eff8420a44ed2dbfa.html</guid>
-      <description>Copperas Cove Police Department reported harassment in its December 13, 2026 daily bulletin (report 26-4018). A person charged with a crime is presumed innocent unless proven guilty.</description>
-      <pubDate>Sun, 13 Dec 2026 00:00:00 +0000</pubDate>
-      <dc:source>https://www.copperascovetx.gov/DocumentCenter/View/7394/December-13-2026-PDF</dc:source>
-      <category>Police blotters</category>
-    </item>
-    <item>
-      <title>Copperas Cove | Arrest reported: police activity</title>
-      <link>https://cryptoqueen23.github.io/feedsovereign/incidents/0e41f41897bf49a70e99eb94.html</link>
-      <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/0e41f41897bf49a70e99eb94.html</guid>
-      <description>AI-GENERATED PLACEHOLDER • NOT AN ACTUAL MUGSHOT. Copperas Cove Police Department reported police activity in its December 13, 2026 daily bulletin (report 26-4019). A person charged with a crime is presumed innocent unless proven guilty.</description>
-      <pubDate>Sun, 13 Dec 2026 00:00:00 +0000</pubDate>
-      <dc:source>https://www.copperascovetx.gov/DocumentCenter/View/7394/December-13-2026-PDF</dc:source>
-      <category>Police blotters</category>
-      <category>Arrest report</category>
-      <media:content url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-placeholders/unknown-05-34012117a214.jpg" medium="image" type="image/jpeg" fileSize="85097" />
-      <enclosure url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-placeholders/unknown-05-34012117a214.jpg" type="image/jpeg" length="85097" />
-    </item>
-    <item>
-      <title>Copperas Cove | Assault report</title>
-      <link>https://cryptoqueen23.github.io/feedsovereign/incidents/097f5e68fd7679ade95ab09e.html</link>
-      <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/097f5e68fd7679ade95ab09e.html</guid>
-      <description>Copperas Cove Police Department reported assault in its December 13, 2026 daily bulletin (report 26-4020). A person charged with a crime is presumed innocent unless proven guilty.</description>
-      <pubDate>Sun, 13 Dec 2026 00:00:00 +0000</pubDate>
-      <dc:source>https://www.copperascovetx.gov/DocumentCenter/View/7394/December-13-2026-PDF</dc:source>
-      <category>Police blotters</category>
-    </item>
-    <item>
-      <title>Copperas Cove | Criminal mischief report</title>
-      <link>https://cryptoqueen23.github.io/feedsovereign/incidents/976db7f13a3a676e1120b2fd.html</link>
-      <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/976db7f13a3a676e1120b2fd.html</guid>
-      <description>Copperas Cove Police Department reported criminal mischief in its December 13, 2026 daily bulletin (report 26-3587). A person charged with a crime is presumed innocent unless proven guilty.</description>
-      <pubDate>Sun, 13 Dec 2026 00:00:00 +0000</pubDate>
-      <dc:source>https://www.copperascovetx.gov/DocumentCenter/View/7394/December-13-2026-PDF</dc:source>
-      <category>Police blotters</category>
-    </item>
-    <item>
-      <title>Copperas Cove | Arrest reported: police activity</title>
-      <link>https://cryptoqueen23.github.io/feedsovereign/incidents/f9b13c8ff2097b41c8565495.html</link>
-      <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/f9b13c8ff2097b41c8565495.html</guid>
-      <description>AI-GENERATED PLACEHOLDER • NOT AN ACTUAL MUGSHOT. Bulletin arrest reason: Driving while intoxicated (BAC ≥ 0.15). Copperas Cove Police Department reported police activity in its December 13, 2026 daily bulletin (report 26-4024). A person charged with a crime is presumed innocent unless proven guilty.</description>
-      <pubDate>Sun, 13 Dec 2026 00:00:00 +0000</pubDate>
-      <dc:source>https://www.copperascovetx.gov/DocumentCenter/View/7394/December-13-2026-PDF</dc:source>
-      <category>Police blotters</category>
-      <category>Arrest report</category>
-      <media:content url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-placeholders/unknown-04-0c9f2b3bf6a2.jpg" medium="image" type="image/jpeg" fileSize="88771" />
-      <enclosure url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-placeholders/unknown-04-0c9f2b3bf6a2.jpg" type="image/jpeg" length="88771" />
-    </item>
-    <item>
-      <title>Copperas Cove | Arrest reported: assault</title>
-      <link>https://cryptoqueen23.github.io/feedsovereign/incidents/b19674a2f09a6003590b513c.html</link>
-      <guid>https://cryptoqueen23.github.io/feedsovereign/incidents/b19674a2f09a6003590b513c.html</guid>
-      <description>AI-GENERATED PLACEHOLDER • NOT AN ACTUAL MUGSHOT. Bulletin arrest reason: Assault. Copperas Cove Police Department reported assault in its December 13, 2026 daily bulletin (report 26-4025). A person charged with a crime is presumed innocent unless proven guilty.</description>
-      <pubDate>Sun, 13 Dec 2026 00:00:00 +0000</pubDate>
-      <dc:source>https://www.copperascovetx.gov/DocumentCenter/View/7394/December-13-2026-PDF</dc:source>
-      <category>Police blotters</category>
-      <category>Arrest report</category>
-      <media:content url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-placeholders/neutral-04-948a7b13e3a5.jpg" medium="image" type="image/jpeg" fileSize="75196" />
-      <enclosure url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-placeholders/neutral-04-948a7b13e3a5.jpg" type="image/jpeg" length="75196" />
-    </item>
-    <item>
-      <title>Austin Police Department | Burglary</title>
-      <link>https://www.austintexas.gov/police/news/apd-seeking-communitys-assistance-burglary-investigation</link>
-      <guid>https://www.austintexas.gov/police/news/apd-seeking-communitys-assistance-burglary-investigation</guid>
-      <description>Official Austin Police Department release. Read the source for the reported details.</description>
-      <pubDate>Wed, 09 Dec 2026 12:00:00 +0000</pubDate>
-      <category>Public safety news</category>
     </item>
   </channel>
 </rss>
