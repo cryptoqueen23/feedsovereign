@@ -5,7 +5,14 @@
     <link>https://www.killeentexas.gov/RSSFeed.aspx?CID=All-newsflash.xml&amp;ModID=1</link>
     <description>Source-attributed updates from City of Killeen</description>
     <language>en-us</language>
-    <lastBuildDate>Fri, 18 Dec 2026 19:00:44 +0000</lastBuildDate>
+    <lastBuildDate>Fri, 18 Dec 2026 22:42:43 +0000</lastBuildDate>
+    <item>
+      <title>Killeen City Council Approves Updated Water and Wastewater Impact Fees to Support Future Growth</title>
+      <link>https://www.killeentexas.gov/CivicAlerts.aspx?aid=3197</link>
+      <guid>https://www.killeentexas.gov/CivicAlerts.aspx?aid=3197</guid>
+      <description>Read the original announcement for details.</description>
+      <pubDate>Fri, 18 Dec 2026 22:10:00 +0000</pubDate>
+    </item>
     <item>
       <title>South 2nd Street lane closure planned for Dec. 18-30</title>
       <link>https://www.killeentexas.gov/CivicAlerts.aspx?aid=3196</link>
@@ -54,13 +61,6 @@
       <guid>https://www.killeentexas.gov/CivicAlerts.aspx?aid=3191</guid>
       <description>Read the original announcement for details.</description>
       <pubDate>Mon, 14 Dec 2026 15:53:55 +0000</pubDate>
-    </item>
-    <item>
-      <title>Lane Closure on FM 3470 Scheduled for Dec. 14-18</title>
-      <link>https://www.killeentexas.gov/CivicAlerts.aspx?aid=3190</link>
-      <guid>https://www.killeentexas.gov/CivicAlerts.aspx?aid=3190</guid>
-      <description>Read the original announcement for details.</description>
-      <pubDate>Fri, 11 Dec 2026 21:15:54 +0000</pubDate>
     </item>
   </channel>
 </rss>

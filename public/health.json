@@ -3,71 +3,71 @@
     "name": "Gatesville ISD News",
     "slug": "gatesville-isd",
     "status": "ok",
-    "checked": "2026-12-18T19:00:39.043528+00:00",
+    "checked": "2026-12-18T22:42:37.005666+00:00",
     "count": 4,
     "latest": "Pictures with Santa",
     "latest_date": null,
     "summaries": 0,
     "retained": false,
-    "last_successful_check": "2026-12-18T19:00:39.043528+00:00"
+    "last_successful_check": "2026-12-18T22:42:37.005666+00:00"
   },
   {
     "name": "Copperas Cove ISD News",
     "slug": "ccisd",
     "status": "ok",
-    "checked": "2026-12-18T19:00:39.974391+00:00",
+    "checked": "2026-12-18T22:42:38.659786+00:00",
     "count": 8,
     "latest": "Trustees approve purchase of 4 additional buses Thursday",
     "latest_date": "Fri, 18 Dec 2026 00:22:00 +0000",
     "summaries": 8,
     "retained": false,
-    "last_successful_check": "2026-12-18T19:00:39.974391+00:00"
+    "last_successful_check": "2026-12-18T22:42:38.659786+00:00"
   },
   {
     "name": "City of Copperas Cove",
     "slug": "copperas-cove",
     "status": "ok",
-    "checked": "2026-12-18T19:00:41.595051+00:00",
+    "checked": "2026-12-18T22:42:40.010092+00:00",
     "count": 6,
     "latest": "City Council Farewell & Appreciation Reception",
     "latest_date": "Thu, 17 Dec 2026 16:39:14 +0000",
     "summaries": 6,
     "retained": false,
-    "last_successful_check": "2026-12-18T19:00:41.595051+00:00"
+    "last_successful_check": "2026-12-18T22:42:40.010092+00:00"
   },
   {
     "name": "City of Gatesville",
     "slug": "gatesville",
     "status": "ok",
-    "checked": "2026-12-18T19:00:42.458448+00:00",
+    "checked": "2026-12-18T22:42:41.289631+00:00",
     "count": 8,
     "latest": "Gatesville | CC Agenda 2026 12 08",
     "latest_date": null,
     "summaries": 8,
     "retained": false,
-    "last_successful_check": "2026-12-18T19:00:42.458448+00:00"
+    "last_successful_check": "2026-12-18T22:42:41.289631+00:00"
   },
   {
     "name": "City of Killeen",
     "slug": "killeen",
     "status": "ok",
-    "checked": "2026-12-18T19:00:44.554259+00:00",
+    "checked": "2026-12-18T22:42:43.732419+00:00",
     "count": 8,
-    "latest": "South 2nd Street lane closure planned for Dec. 18-30",
-    "latest_date": "Wed, 16 Dec 2026 21:51:20 +0000",
+    "latest": "Killeen City Council Approves Updated Water and Wastewater Impact Fees to Support Future Growth",
+    "latest_date": "Fri, 18 Dec 2026 22:10:00 +0000",
     "summaries": 3,
     "retained": false,
-    "last_successful_check": "2026-12-18T19:00:44.554259+00:00"
+    "last_successful_check": "2026-12-18T22:42:43.732419+00:00"
   },
   {
     "name": "Central Texas Mugshots Gone Wild",
     "slug": "mugshots-gone-wild",
     "status": "ok",
-    "checked": "2026-12-18T19:00:44.616171+00:00",
-    "count": 18,
+    "checked": "2026-12-18T22:42:43.807679+00:00",
+    "count": 19,
     "latest": "Austin Police Department | Shooting",
     "latest_date": "Fri, 18 Dec 2026 12:00:00 +0000",
-    "summaries": 18,
+    "summaries": 19,
     "upstream": {
       "Copperas Cove Police Department": {
         "status": "public_pdf",
@@ -99,7 +99,7 @@
       },
       "Austin Police Department": {
         "status": "ok",
-        "count": 6
+        "count": 7
       },
       "Round Rock Police Department": {
         "status": "ok",
@@ -111,210 +111,210 @@
       }
     },
     "retained": false,
-    "last_successful_check": "2026-12-18T19:00:44.616171+00:00"
+    "last_successful_check": "2026-12-18T22:42:43.807679+00:00"
   },
   {
     "name": "Central Texas Verified Arrests",
     "slug": "central-texas-verified-arrests",
     "status": "no_items",
-    "checked": "2026-12-18T19:00:44.616171+00:00",
+    "checked": "2026-12-18T22:42:43.807679+00:00",
     "count": 0,
     "latest": null,
     "latest_date": null,
     "summaries": 0,
     "retained": false,
-    "last_successful_check": "2026-12-18T19:00:44.616171+00:00"
+    "last_successful_check": "2026-12-18T22:42:43.807679+00:00"
   },
   {
     "name": "Central Texas Police Blotters",
     "slug": "central-texas-police-blotters",
     "status": "ok",
-    "checked": "2026-12-18T19:00:44.616171+00:00",
+    "checked": "2026-12-18T22:42:43.807679+00:00",
     "count": 12,
     "latest": "Copperas Cove | Assault report",
     "latest_date": "Wed, 16 Dec 2026 00:00:00 +0000",
     "summaries": 12,
     "retained": false,
-    "last_successful_check": "2026-12-18T19:00:44.616171+00:00"
+    "last_successful_check": "2026-12-18T22:42:43.807679+00:00"
   },
   {
     "name": "Central Texas Public Safety News",
     "slug": "central-texas-public-safety-news",
     "status": "ok",
-    "checked": "2026-12-18T19:00:44.616171+00:00",
-    "count": 6,
+    "checked": "2026-12-18T22:42:43.807679+00:00",
+    "count": 7,
     "latest": "Austin Police Department | Shooting",
     "latest_date": "Fri, 18 Dec 2026 12:00:00 +0000",
-    "summaries": 6,
+    "summaries": 7,
     "retained": false,
-    "last_successful_check": "2026-12-18T19:00:44.616171+00:00"
+    "last_successful_check": "2026-12-18T22:42:43.807679+00:00"
   },
   {
     "name": "Coryell County Public Safety",
     "slug": "county-coryell",
     "status": "no_items",
-    "checked": "2026-12-18T19:00:44.616171+00:00",
+    "checked": "2026-12-18T22:42:43.807679+00:00",
     "count": 0,
     "latest": null,
     "latest_date": null,
     "summaries": 0,
     "retained": false,
-    "last_successful_check": "2026-12-18T19:00:44.616171+00:00"
+    "last_successful_check": "2026-12-18T22:42:43.807679+00:00"
   },
   {
     "name": "Bell County Public Safety",
     "slug": "county-bell",
     "status": "no_items",
-    "checked": "2026-12-18T19:00:44.616171+00:00",
+    "checked": "2026-12-18T22:42:43.807679+00:00",
     "count": 0,
     "latest": null,
     "latest_date": null,
     "summaries": 0,
     "retained": false,
-    "last_successful_check": "2026-12-18T19:00:44.616171+00:00"
+    "last_successful_check": "2026-12-18T22:42:43.807679+00:00"
   },
   {
     "name": "Lampasas County Public Safety",
     "slug": "county-lampasas",
     "status": "no_items",
-    "checked": "2026-12-18T19:00:44.616171+00:00",
+    "checked": "2026-12-18T22:42:43.807679+00:00",
     "count": 0,
     "latest": null,
     "latest_date": null,
     "summaries": 0,
     "retained": false,
-    "last_successful_check": "2026-12-18T19:00:44.616171+00:00"
+    "last_successful_check": "2026-12-18T22:42:43.807679+00:00"
   },
   {
     "name": "Travis County Public Safety",
     "slug": "county-travis",
     "status": "no_items",
-    "checked": "2026-12-18T19:00:44.616171+00:00",
+    "checked": "2026-12-18T22:42:43.807679+00:00",
     "count": 0,
     "latest": null,
     "latest_date": null,
     "summaries": 0,
     "retained": false,
-    "last_successful_check": "2026-12-18T19:00:44.616171+00:00"
+    "last_successful_check": "2026-12-18T22:42:43.807679+00:00"
   },
   {
     "name": "Williamson County Public Safety",
     "slug": "county-williamson",
     "status": "no_items",
-    "checked": "2026-12-18T19:00:44.616171+00:00",
+    "checked": "2026-12-18T22:42:43.807679+00:00",
     "count": 0,
     "latest": null,
     "latest_date": null,
     "summaries": 0,
     "retained": false,
-    "last_successful_check": "2026-12-18T19:00:44.616171+00:00"
+    "last_successful_check": "2026-12-18T22:42:43.807679+00:00"
   },
   {
     "name": "McLennan County Public Safety",
     "slug": "county-mclennan",
     "status": "no_items",
-    "checked": "2026-12-18T19:00:44.616171+00:00",
+    "checked": "2026-12-18T22:42:43.807679+00:00",
     "count": 0,
     "latest": null,
     "latest_date": null,
     "summaries": 0,
     "retained": false,
-    "last_successful_check": "2026-12-18T19:00:44.616171+00:00"
+    "last_successful_check": "2026-12-18T22:42:43.807679+00:00"
   },
   {
     "name": "Falls County Public Safety",
     "slug": "county-falls",
     "status": "no_items",
-    "checked": "2026-12-18T19:00:44.616171+00:00",
+    "checked": "2026-12-18T22:42:43.807679+00:00",
     "count": 0,
     "latest": null,
     "latest_date": null,
     "summaries": 0,
     "retained": false,
-    "last_successful_check": "2026-12-18T19:00:44.616171+00:00"
+    "last_successful_check": "2026-12-18T22:42:43.807679+00:00"
   },
   {
     "name": "Hays County Public Safety",
     "slug": "county-hays",
     "status": "no_items",
-    "checked": "2026-12-18T19:00:44.616171+00:00",
+    "checked": "2026-12-18T22:42:43.807679+00:00",
     "count": 0,
     "latest": null,
     "latest_date": null,
     "summaries": 0,
     "retained": false,
-    "last_successful_check": "2026-12-18T19:00:44.616171+00:00"
+    "last_successful_check": "2026-12-18T22:42:43.807679+00:00"
   },
   {
     "name": "Burnet County Public Safety",
     "slug": "county-burnet",
     "status": "no_items",
-    "checked": "2026-12-18T19:00:44.616171+00:00",
+    "checked": "2026-12-18T22:42:43.807679+00:00",
     "count": 0,
     "latest": null,
     "latest_date": null,
     "summaries": 0,
     "retained": false,
-    "last_successful_check": "2026-12-18T19:00:44.616171+00:00"
+    "last_successful_check": "2026-12-18T22:42:43.807679+00:00"
   },
   {
     "name": "Bosque County Public Safety",
     "slug": "county-bosque",
     "status": "no_items",
-    "checked": "2026-12-18T19:00:44.616171+00:00",
+    "checked": "2026-12-18T22:42:43.807679+00:00",
     "count": 0,
     "latest": null,
     "latest_date": null,
     "summaries": 0,
     "retained": false,
-    "last_successful_check": "2026-12-18T19:00:44.616171+00:00"
+    "last_successful_check": "2026-12-18T22:42:43.807679+00:00"
   },
   {
     "name": "Hamilton County Public Safety",
     "slug": "county-hamilton",
     "status": "no_items",
-    "checked": "2026-12-18T19:00:44.616171+00:00",
+    "checked": "2026-12-18T22:42:43.807679+00:00",
     "count": 0,
     "latest": null,
     "latest_date": null,
     "summaries": 0,
     "retained": false,
-    "last_successful_check": "2026-12-18T19:00:44.616171+00:00"
+    "last_successful_check": "2026-12-18T22:42:43.807679+00:00"
   },
   {
     "name": "Mills County Public Safety",
     "slug": "county-mills",
     "status": "no_items",
-    "checked": "2026-12-18T19:00:44.616171+00:00",
+    "checked": "2026-12-18T22:42:43.807679+00:00",
     "count": 0,
     "latest": null,
     "latest_date": null,
     "summaries": 0,
     "retained": false,
-    "last_successful_check": "2026-12-18T19:00:44.616171+00:00"
+    "last_successful_check": "2026-12-18T22:42:43.807679+00:00"
   },
   {
     "name": "Austin Police Arrest Reports",
     "slug": "austin-police-arrest-reports",
     "status": "ok",
-    "checked": "2026-12-18T19:00:50.401066+00:00",
+    "checked": "2026-12-18T22:42:47.236801+00:00",
     "count": 60,
     "latest": "Austin Police | Arrest report 20265022724-D",
     "latest_date": null,
     "summaries": 60,
     "retained": false,
-    "last_successful_check": "2026-12-18T19:00:50.401066+00:00"
+    "last_successful_check": "2026-12-18T22:42:47.236801+00:00"
   },
   {
     "name": "Central Texas Public Safety Alerts",
     "slug": "central-texas-public-safety-alerts",
     "status": "ok",
-    "checked": "2026-12-18T19:00:52.676142+00:00",
+    "checked": "2026-12-18T22:42:48.181719+00:00",
     "count": 2,
     "latest": "Bell County | Burn ban lifted",
     "latest_date": null,
     "summaries": 2,
     "retained": false,
-    "last_successful_check": "2026-12-18T19:00:52.676142+00:00"
+    "last_successful_check": "2026-12-18T22:42:48.181719+00:00"
   }
 ]
