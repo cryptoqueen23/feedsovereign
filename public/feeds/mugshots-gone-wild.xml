@@ -5,7 +5,15 @@
     <link>https://cryptoqueen23.github.io/feedsovereign/incidents/</link>
     <description>Source-attributed updates from Central Texas Mugshots Gone Wild</description>
     <language>en-us</language>
-    <lastBuildDate>Fri, 18 Dec 2026 14:13:13 +0000</lastBuildDate>
+    <lastBuildDate>Fri, 18 Dec 2026 19:00:50 +0000</lastBuildDate>
+    <item>
+      <title>Austin Police Department | Shooting</title>
+      <link>https://www.austintexas.gov/police/news/apd-detectives-search-three-persons-interest-connection-deadly-conduct-shooting</link>
+      <guid>https://www.austintexas.gov/police/news/apd-detectives-search-three-persons-interest-connection-deadly-conduct-shooting</guid>
+      <description>Official Austin Police Department release. Read the source for the reported details.</description>
+      <pubDate>Fri, 18 Dec 2026 12:00:00 +0000</pubDate>
+      <category>Public safety news</category>
+    </item>
     <item>
       <title>Austin Police Department | Robbery</title>
       <link>https://www.austintexas.gov/police/news/apd-detectives-search-suspect-connection-aggravated-robbery-investigation</link>
@@ -126,14 +134,6 @@
       <category>Arrest report</category>
       <media:content url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-placeholders/unknown-05-34012117a214.jpg" medium="image" type="image/jpeg" fileSize="85097" />
       <enclosure url="https://cryptoqueen23.github.io/feedsovereign/assets/booking-placeholders/unknown-05-34012117a214.jpg" type="image/jpeg" length="85097" />
-    </item>
-    <item>
-      <title>Austin Police Department | Shooting</title>
-      <link>https://www.austintexas.gov/police/news/apd-investigating-december-10-2026-officer-involved-shooting-1188-oak-grove-avenue</link>
-      <guid>https://www.austintexas.gov/police/news/apd-investigating-december-10-2026-officer-involved-shooting-1188-oak-grove-avenue</guid>
-      <description>Official Austin Police Department release. Read the source for the reported details.</description>
-      <pubDate>Mon, 14 Dec 2026 12:00:00 +0000</pubDate>
-      <category>Public safety news</category>
     </item>
     <item>
       <title>Copperas Cove | Arrest reported: police activity</title>
