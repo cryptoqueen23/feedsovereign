@@ -5,7 +5,14 @@
     <link>https://www.killeentexas.gov/RSSFeed.aspx?CID=All-newsflash.xml&amp;ModID=1</link>
     <description>Source-attributed updates from City of Killeen</description>
     <language>en-us</language>
-    <lastBuildDate>Sat, 26 Dec 2026 14:50:21 +0000</lastBuildDate>
+    <lastBuildDate>Sat, 26 Dec 2026 19:13:31 +0000</lastBuildDate>
+    <item>
+      <title>Killeen city offices closed Jan. 1</title>
+      <link>https://www.killeentexas.gov/CivicAlerts.aspx?aid=3206</link>
+      <guid>https://www.killeentexas.gov/CivicAlerts.aspx?aid=3206</guid>
+      <description>Friday trash collection will run a day early</description>
+      <pubDate>Wed, 23 Dec 2026 20:50:14 +0000</pubDate>
+    </item>
     <item>
       <title>City of Killeen to Open Warming Center Ahead of Strong Winds and Cooler Temperatures</title>
       <link>https://www.killeentexas.gov/CivicAlerts.aspx?aid=3205</link>
@@ -54,13 +61,6 @@
       <guid>https://www.killeentexas.gov/CivicAlerts.aspx?aid=3200</guid>
       <description>Read the original announcement for details.</description>
       <pubDate>Sun, 20 Dec 2026 17:31:55 +0000</pubDate>
-    </item>
-    <item>
-      <title>Temporary Signal Testing on Chaparral Road Set for Dec. 21-23</title>
-      <link>https://www.killeentexas.gov/CivicAlerts.aspx?aid=3199</link>
-      <guid>https://www.killeentexas.gov/CivicAlerts.aspx?aid=3199</guid>
-      <description>Read the original announcement for details.</description>
-      <pubDate>Sun, 20 Dec 2026 17:01:13 +0000</pubDate>
     </item>
   </channel>
 </rss>
